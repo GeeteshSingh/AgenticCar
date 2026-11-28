@@ -1,18 +1,21 @@
-export const PRESENCE_MS = 90000
-export const HEARTBEAT_MIN_MS = 20000
+import { LIVE_STATS_TIMING } from '../src/config/liveStatsTiming.js'
 export const DEDUPE_MS = 24 * 60 * 60 * 1000
 export const validSession = id => typeof id === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id)
-export function createPresence() {
-  const sessions = new Map()
+// The adapter receives only SHA-256 hashes; callers supply a clock for deterministic tests.
+export function createPresence(store, now = Date.now) {
   return {
-    beat(id, now) {
-      for (const [key, time] of sessions) if (now-time >= PRESENCE_MS) sessions.delete(key)
-      if (!validSession(id)) return false
-      const previous = sessions.get(id)
-      if (previous !== undefined && now-previous < HEARTBEAT_MIN_MS) return false
-      sessions.set(id, now); return true
+    beat(hash) {
+      const time = now(), previous = store.get(hash)
+      if (previous !== null && time - previous < LIVE_STATS_TIMING.minHeartbeatMs) return false
+      store.put(hash, time)
+      const lastPurge = store.lastPurge()
+      if (lastPurge === null || time - lastPurge >= LIVE_STATS_TIMING.purgeIntervalMs) {
+        store.purge(time - LIVE_STATS_TIMING.retentionMs)
+        store.setLastPurge(time)
+      }
+      return true
     },
-    count(now) { for (const [key,time] of sessions) if (now-time >= PRESENCE_MS) sessions.delete(key); return sessions.size },
+    count() { return store.countAfter(now() - LIVE_STATS_TIMING.presenceMs) },
   }
 }
 export function recordStart(storage, sql, hash, now) {

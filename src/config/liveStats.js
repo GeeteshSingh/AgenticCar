@@ -1,4 +1,5 @@
-export const LIVE_STATS = { heartbeatMs: 30000, pollMs: 60000, timeoutMs: 4000, onlineThreshold: 3, totalThreshold: 100 }
+import { LIVE_STATS_TIMING } from './liveStatsTiming.js'
+export const LIVE_STATS = { heartbeatMs: LIVE_STATS_TIMING.heartbeatMs, pollMs: 60000, timeoutMs: 4000, onlineThreshold: 3, totalThreshold: 100 }
 export function formatLiveStats(stats) {
   if (!stats || !Number.isSafeInteger(stats.online) || !Number.isSafeInteger(stats.total) || stats.online < 0 || stats.total < 0) return null
   const lines = []

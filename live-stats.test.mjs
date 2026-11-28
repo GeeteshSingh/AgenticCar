@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { formatLiveStats, loadLiveStats } from './src/config/liveStats.js'
-import { createPresence, recordStart, PRESENCE_MS, HEARTBEAT_MIN_MS, DEDUPE_MS } from './worker/liveStatsLogic.js'
+import { createPresence, recordStart, DEDUPE_MS } from './worker/liveStatsLogic.js'
 assert.equal(formatLiveStats(null), null)
 assert.equal(formatLiveStats({online:-1,total:0}), null)
 assert.equal(formatLiveStats({online:2,total:99}), 'Be one of the first drivers')
@@ -10,12 +10,27 @@ assert.equal(formatLiveStats({online:NaN,total:10}), null)
 assert.equal(await loadLiveStats(async () => { throw new Error('offline') }), null)
 assert.equal(await loadLiveStats(async () => ({ok:false})), null)
 assert.equal(await loadLiveStats(async () => ({ok:true,headers:{get:()=> 'text/html'}})), null)
-const presence = createPresence(), id = '12345678-1234-4234-8234-123456789abc'
-assert.equal(presence.beat(id, 0), true)
-assert.equal(presence.beat(id, HEARTBEAT_MIN_MS-1), false)
-assert.equal(presence.beat(id, HEARTBEAT_MIN_MS), true)
-assert.equal(presence.count(HEARTBEAT_MIN_MS + PRESENCE_MS), 0)
-assert.equal(presence.beat('invalid', 0), false)
+let presenceClock = 0, lastPurge = null, writes = 0, purges = 0
+const rows = new Map()
+const presenceStore = {
+  get: hash => rows.get(hash) ?? null,
+  put: (hash, time) => { writes++; rows.set(hash, time) },
+  countAfter: cutoff => [...rows.values()].filter(time => time > cutoff).length,
+  lastPurge: () => lastPurge,
+  purge: cutoff => { purges++; for (const [hash,time] of rows) if (time <= cutoff) rows.delete(hash) },
+  setLastPurge: time => { lastPurge = time },
+}
+const hash = 'a'.repeat(64), presence = createPresence(presenceStore, () => presenceClock)
+assert.equal(presence.beat(hash), true)
+presenceClock = 16000; assert.equal(createPresence(presenceStore, () => presenceClock).beat(hash), false)
+assert.equal(writes, 1); assert.equal(presence.count(), 1)
+presenceClock = 90000; assert.equal(presence.count(), 1)
+presenceClock = 150000; assert.equal(presence.count(), 0)
+presenceClock = 180000; assert.equal(presence.beat(hash), true)
+assert.equal(purges, 2)
+presenceClock = 200000; assert.equal(presence.beat('b'.repeat(64)), true); assert.equal(purges, 2)
+presenceClock = 800000; assert.equal(presence.beat('c'.repeat(64)), true); assert.equal(purges, 3)
+assert.deepEqual([...rows.keys()], ['c'.repeat(64)])
 assert.equal(DEDUPE_MS, 24 * 60 * 60 * 1000)
 const hashes = new Set(); let total = 0, purgeCutoff
 
@@ -75,7 +90,7 @@ const remount = mountHeartbeatTest()
 assert.equal(heartbeatCount, 1)
 clock = 25000; listener(); assert.equal(heartbeatCount, 2)
 clock = 30000; listener(); assert.equal(heartbeatCount, 2)
-assert.equal(timerAt, 55000)
+assert.equal(timerAt, 85000)
 clock = timerAt; pendingTimer(); assert.equal(heartbeatCount, 3)
 remount()
 
