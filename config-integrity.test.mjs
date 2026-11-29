@@ -57,3 +57,12 @@ test('drive hint appears until dismissed, including unavailable storage', async 
   assert.equal(shouldShowDriveHint(storage), true); dismissDriveHint(storage); assert.equal(shouldShowDriveHint(storage), false)
   assert.equal(shouldShowDriveHint({getItem(){ throw new Error('blocked') }}), true)
 })
+
+
+test('drive sharing uses clipboard when native sharing is unavailable', async () => {
+  const { shareDrive } = await import('./src/ui/results/shareDrive.js')
+  let copied = ''
+  assert.equal(await shareDrive({clipboard:{writeText: async value => { copied = value }}}, 'https://example.com', 'Drive'), 'copied')
+  assert.equal(copied, 'https://example.com')
+  assert.equal(await shareDrive({}, 'https://example.com', 'Drive'), 'unavailable')
+})
