@@ -9,5 +9,5 @@ export function ChunkErrorFallback({ onClose }) {
 export class ChunkBoundary extends Component {
   constructor(props) { super(props); this.state = { failed: false } }
   static getDerivedStateFromError() { return { failed: true } }
-  render() { return this.state.failed ? createElement(ChunkErrorFallback, { onClose: this.props.onClose }) : this.props.children }
+  render() { return this.state.failed ? ('fallback' in this.props ? this.props.fallback : createElement(ChunkErrorFallback, { onClose: this.props.onClose })) : this.props.children }
 }
