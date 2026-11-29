@@ -129,3 +129,29 @@ assert.deepEqual(await failed.json(), {error:'unavailable'})
 assert.equal(failed.headers.get('cache-control'), 'no-store')
 assert.equal(failed.headers.get('x-content-type-options'), 'nosniff')
 assert.deepEqual(logs, ['DO_REQUEST'])
+
+const { createAdmission } = await import('./worker/liveStatsLogic.js')
+let admissionClock = 0, admissionState = null, admissionWrites = 0
+const admission = createAdmission({
+  read: () => admissionState,
+  write: value => { admissionState = value; admissionWrites++ },
+}, () => admissionClock)
+for (let i = 0; i < 1000; i++) assert.equal(admission.accept(true), i < 30 ? 200 : 429)
+assert.equal(admissionWrites, 30)
+admissionClock = 60000
+for (let i = 0; i < 120; i++) assert.equal(admission.accept(false), 200)
+assert.equal(admission.accept(false), 429)
+admissionState = {minute:1, day:0, newSessions:0, heartbeats:0, writes:40000}
+assert.equal(admission.accept(false), 503)
+admissionClock = 86400000
+assert.equal(admission.accept(false), 200)
+let backoffClock = 0, backoffListener, backoffTimer, backoffAt, backoffSends = 0
+const mountBackoff = createHeartbeatScheduler({ send: async () => { backoffSends++; return 429 }, visible: () => true, now: () => backoffClock, setTimer: (fn, ms) => { backoffTimer = fn; backoffAt = backoffClock + ms; return fn }, clearTimer: () => {}, subscribe: fn => { backoffListener = fn; return () => {} } })
+const stopBackoff = mountBackoff(); await Promise.resolve()
+backoffClock = 30000; backoffListener(); assert.equal(backoffSends, 1)
+assert.equal(backoffAt, 300000)
+stopBackoff()
+const { presenceLimit } = await import('./worker/liveStatsLogic.js')
+assert.equal(presenceLimit(true, 1999), 200)
+assert.equal(presenceLimit(true, 2000), 429)
+assert.equal(presenceLimit(false, 2000), 200)

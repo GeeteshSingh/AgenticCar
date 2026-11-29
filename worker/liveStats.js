@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
-import { createPresence, recordStart, DEDUPE_MS } from './liveStatsLogic.js'
+import { createAdmission, createPresence, presenceLimit, recordStart, DEDUPE_MS } from './liveStatsLogic.js'
 import { guardFailure, handleApi, jsonResponse } from './liveStatsHttp.js'
+import { LIVE_STATS_TIMING } from '../src/config/liveStatsTiming.js'
 
 export class LiveStats extends DurableObject {
   constructor(ctx, env) {
@@ -12,15 +13,21 @@ export class LiveStats extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS presence (session_hash TEXT PRIMARY KEY, last_seen INTEGER NOT NULL)')
     this.sql.exec('CREATE INDEX IF NOT EXISTS presence_last_seen ON presence(last_seen)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS presence_meta (id INTEGER PRIMARY KEY, last_purge INTEGER NOT NULL)')
+    this.sql.exec('CREATE TABLE IF NOT EXISTS admission (id INTEGER PRIMARY KEY, state TEXT NOT NULL)')
     const sql = this.sql
-    this.presence = createPresence({
+    this.admission = createAdmission({
+      read: () => { const row = sql.exec('SELECT state FROM admission WHERE id=1').toArray()[0]; return row ? JSON.parse(row.state) : null },
+      write: state => sql.exec('INSERT INTO admission (id,state) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state', JSON.stringify(state)),
+    })
+    this.presenceStore = {
       get: hash => sql.exec('SELECT last_seen FROM presence WHERE session_hash = ?', hash).toArray()[0]?.last_seen ?? null,
       put: (hash, time) => sql.exec('INSERT INTO presence (session_hash,last_seen) VALUES (?,?) ON CONFLICT(session_hash) DO UPDATE SET last_seen=excluded.last_seen', hash, time),
       countAfter: cutoff => sql.exec('SELECT COUNT(*) AS count FROM presence WHERE last_seen > ?', cutoff).one().count,
       lastPurge: () => sql.exec('SELECT last_purge FROM presence_meta WHERE id=1').toArray()[0]?.last_purge ?? null,
       purge: cutoff => sql.exec('DELETE FROM presence WHERE last_seen <= ?', cutoff),
       setLastPurge: time => sql.exec('INSERT INTO presence_meta (id,last_purge) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET last_purge=excluded.last_purge', time),
-    })
+    }
+    this.presence = createPresence(this.presenceStore)
   }
   async fetch(request) {
     return guardFailure('DO_REQUEST', async () => {
@@ -34,7 +41,18 @@ export class LiveStats extends DurableObject {
     if (id && (path === '/api/hb' || path === '/api/start')) {
       const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))
       const hash = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
-      if (path === '/api/hb') return this.presence.beat(hash) ? jsonResponse({ ok: true }) : jsonResponse({ error: 'Rate limited' }, 429)
+      const previous = this.presenceStore.get(hash)
+      if (path === '/api/hb' || previous === null) {
+        if (previous !== null && now - previous < LIVE_STATS_TIMING.minHeartbeatMs) return jsonResponse({ error: 'Rate limited' }, 429)
+        if (presenceLimit(previous === null, this.sql.exec('SELECT COUNT(*) AS n FROM presence').one().n) === 429) return jsonResponse({ error: 'Rate limited' }, 429)
+        const lastPurge = this.presenceStore.lastPurge()
+        const due = lastPurge === null || now - lastPurge >= LIVE_STATS_TIMING.purgeIntervalMs
+        const expired = due ? this.sql.exec('SELECT COUNT(*) AS n FROM presence WHERE last_seen <= ?', now - LIVE_STATS_TIMING.retentionMs).one().n : 0
+        const status = this.admission.accept(previous === null, expired)
+        if (status !== 200) return jsonResponse({ error: status === 503 ? 'unavailable' : 'Rate limited' }, status)
+        this.presence.beat(hash)
+        if (path === '/api/hb') return jsonResponse({ ok: true })
+      }
       recordStart(this.storage, this.sql, hash, now)
       if (await this.storage.getAlarm() === null) await this.storage.setAlarm(now + DEDUPE_MS + 1000)
     }

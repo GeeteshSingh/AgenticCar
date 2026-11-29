@@ -12,26 +12,26 @@ export async function sendCounter(path, id) {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), LIVE_STATS.timeoutMs)
   try {
     const response = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id}), credentials:'omit', signal:controller.signal })
-    return response.ok
+    return response.status
   } catch { return false } finally { clearTimeout(timer) }
 }
 
 // Shared across effect mounts, including React Strict Mode remounts.
 export function createHeartbeatScheduler({ send, visible, now, setTimer, clearTimer, subscribe }) {
-  let users = 0, last = -Infinity, timer, unlisten
+  let users = 0, last = -Infinity, timer, unlisten, backoffUntil = 0
   const schedule = () => {
     clearTimer(timer)
     if (!users) return
-    timer = setTimer(() => { tick(false) }, Math.max(1, last + LIVE_STATS.heartbeatMs - now()))
+    timer = setTimer(() => { tick(false) }, Math.max(1, last + LIVE_STATS.heartbeatMs - now(), backoffUntil - now()))
   }
   const tick = (event) => {
-    if (visible() && now() - last >= (event ? 25000 : LIVE_STATS.heartbeatMs)) {
+    if (visible() && now() >= backoffUntil && now() - last >= (event ? 25000 : LIVE_STATS.heartbeatMs)) {
       last = now()
-      void send()
+      void Promise.resolve(send()).then(status => { if (status === 429 || status === 503) { backoffUntil = now() + LIVE_STATS.backoffMs; schedule() } })
     }
     if (users) {
       clearTimer(timer)
-      timer = setTimer(() => tick(false), visible() ? Math.max(1, last + LIVE_STATS.heartbeatMs - now()) : LIVE_STATS.heartbeatMs)
+      timer = setTimer(() => tick(false), visible() ? Math.max(1, last + LIVE_STATS.heartbeatMs - now(), backoffUntil - now()) : LIVE_STATS.heartbeatMs)
     }
   }
   return () => {
