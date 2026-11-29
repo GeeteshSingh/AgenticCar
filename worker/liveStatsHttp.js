@@ -8,6 +8,15 @@ export async function guardFailure(code, action) {
   try { return await action() } catch { console.error(code); return jsonResponse({ error: 'unavailable' }, 503) }
 }
 
+export async function guardAlarm(storage, now, action) {
+  try { return await action() } catch {
+    console.error('DO_ALARM')
+    // A failed retry schedule must propagate so the runtime can retry the alarm.
+    await storage.setAlarm(now() + 60000)
+    return jsonResponse({ error: 'unavailable' }, 503)
+  }
+}
+
 export async function handleApi(request, env) {
   if (String(env.LIVE_STATS_ENABLED ?? 'true').toLowerCase() === 'false') return jsonResponse({ error: 'Not found' }, 404)
   const url = new URL(request.url), path = url.pathname

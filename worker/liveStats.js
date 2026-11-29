@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
 import { cleanupExpired, createAdmission, createPresence, presenceLimit, recordStart, DEDUPE_MS } from './liveStatsLogic.js'
-import { guardFailure, handleApi, jsonResponse } from './liveStatsHttp.js'
+import { guardAlarm, guardFailure, handleApi, jsonResponse } from './liveStatsHttp.js'
 import { LIVE_STATS_TIMING } from '../src/config/liveStatsTiming.js'
 
 export class LiveStats extends DurableObject {
@@ -42,17 +42,21 @@ export class LiveStats extends DurableObject {
       const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))
       const hash = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
       const previous = this.presenceStore.get(hash)
+      if (path === '/api/start' && this.sql.exec('SELECT 1 FROM starts WHERE hash = ? AND created > ?', hash, now - DEDUPE_MS).toArray().length) return jsonResponse({ ok: true })
       if (path === '/api/hb' || previous === null) {
         if (previous !== null && now - previous < LIVE_STATS_TIMING.minHeartbeatMs) return jsonResponse({ error: 'Rate limited' }, 429)
         if (presenceLimit(previous === null, this.sql.exec('SELECT COUNT(*) AS n FROM presence').one().n) === 429) return jsonResponse({ error: 'Rate limited' }, 429)
         const lastPurge = this.presenceStore.lastPurge()
         const due = lastPurge === null || now - lastPurge >= LIVE_STATS_TIMING.purgeIntervalMs
         const expired = due ? this.sql.exec('SELECT COUNT(*) AS n FROM presence WHERE last_seen <= ?', now - LIVE_STATS_TIMING.retentionMs).one().n : 0
-        const status = this.admission.accept(previous === null, expired)
+        const status = this.admission.accept(previous === null, expired, path === '/api/start' ? 8 : 4)
         if (status !== 200) return jsonResponse({ error: status === 503 ? 'unavailable' : 'Rate limited' }, status)
         this.presence.beat(hash)
         await this.scheduleCleanup()
         if (path === '/api/hb') return jsonResponse({ ok: true })
+      } else {
+        const status = this.admission.accept(false, 0, 4)
+        if (status !== 200) return jsonResponse({ error: status === 503 ? 'unavailable' : 'Rate limited' }, status)
       }
       recordStart(this.storage, this.sql, hash, now, count => this.admission.accountDeletes(count))
       await this.scheduleCleanup()
@@ -71,7 +75,7 @@ export class LiveStats extends DurableObject {
     if (existing === null || next < existing) await this.storage.setAlarm(next)
   }
   async alarm() {
-    return guardFailure('DO_ALARM', async () => {
+    return guardAlarm(this.storage, Date.now, async () => {
       const sql = this.sql
       const next = cleanupExpired({
         deletePresenceBefore: cutoff => this.admission.accountDeletes(sql.exec('DELETE FROM presence WHERE last_seen <= ?', cutoff).rowsWritten),

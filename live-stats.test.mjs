@@ -168,4 +168,22 @@ assert.equal(expiryRows.length, 1)
 assert.equal(cleanupExpired(cleanupStore, 650000), null)
 assert.equal(expiryRows.length, 0)
 admission.accountDeletes(17)
-assert.equal(admissionState.writes, 18)
+assert.equal(admissionState.writes, 55)
+let budgetState = null
+const budget = createAdmission({read: () => budgetState, write: value => { budgetState = value }}, () => 0)
+assert.equal(budget.accept(true), 200)
+assert.ok(budgetState.writes >= 4, 'account for presence and admission rows and indexes')
+const { guardAlarm } = await import('./worker/liveStatsHttp.js')
+let rescheduled = null
+console.error = () => {}
+const alarmFailure = await guardAlarm({ setAlarm: async time => { rescheduled = time } }, () => 1000, async () => { throw new Error('hidden') })
+console.error = oldError
+assert.equal(alarmFailure.status, 503)
+assert.equal(rescheduled, 61000)
+const { createCounterBackoff } = await import('./src/game/liveStatsClient.js')
+let sharedClock = 0
+const sharedBackoff = createCounterBackoff(() => sharedClock)
+sharedBackoff.observe(503)
+assert.equal(sharedBackoff.blocked(), true)
+sharedClock = 299999; assert.equal(sharedBackoff.blocked(), true)
+sharedClock = 300000; assert.equal(sharedBackoff.blocked(), false)

@@ -7,11 +7,18 @@ export function sessionId() {
     return id
   } catch { return null }
 }
+export function createCounterBackoff(now = Date.now) {
+  let until = 0
+  return { blocked: () => now() < until, observe: status => { if (status === 429 || status === 503) until = now() + LIVE_STATS.backoffMs } }
+}
+const counterBackoff = createCounterBackoff()
 export async function sendCounter(path, id) {
   if (!id) return false
+  if (counterBackoff.blocked()) return 429
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), LIVE_STATS.timeoutMs)
   try {
     const response = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id}), credentials:'omit', signal:controller.signal })
+    counterBackoff.observe(response.status)
     return response.status
   } catch { return false } finally { clearTimeout(timer) }
 }

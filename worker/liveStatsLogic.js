@@ -7,16 +7,16 @@ export function createAdmission(store, now = Date.now) {
     accountDeletes(count) {
       if (!count) return
       const day = Math.floor(now() / 86400000), state = store.read() || {}
-      store.write({ ...state, day, writes: (state.day === day ? state.writes : 0) + count })
+      store.write({ ...state, day, writes: (state.day === day ? state.writes : 0) + count * 3 })
     },
-    accept(isNew, extraWrites = 0) {
+    accept(isNew, extraWrites = 0, cost = 4) {
       const time = now(), minute = Math.floor(time / 60000), day = Math.floor(time / 86400000)
       const previous = store.read() || {}
       const state = { minute, day, newSessions: previous.minute === minute ? previous.newSessions : 0, heartbeats: previous.minute === minute ? previous.heartbeats : 0, writes: previous.day === day ? previous.writes : 0 }
-      if (state.writes + 1 + extraWrites > LIVE_STATS_TIMING.dailyWrites) return 503
+      if (state.writes + cost + extraWrites * 3 > LIVE_STATS_TIMING.dailyWrites) return 503
       if (state.heartbeats >= LIVE_STATS_TIMING.heartbeatsPerMinute || (isNew && state.newSessions >= LIVE_STATS_TIMING.newPerMinute)) return 429
       state.heartbeats++; if (isNew) state.newSessions++
-      state.writes += 1 + extraWrites
+      state.writes += cost + extraWrites * 3
       store.write(state)
       return 200
     },
