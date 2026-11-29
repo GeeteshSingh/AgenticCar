@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useGameStore } from '@/stores/useGameStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { MenuBackdrop } from '@/ui/menus/MenuBackdrop'
+import { requestAudioStart } from '@/game/audio/drivingMix'
 import { ChunkBoundary } from '@/ui/common/ChunkBoundary'
 import './experience.css'
 const LiveStats = lazy(() => import('./LiveStats').then(module => ({ default: module.LiveStats })))
@@ -42,7 +43,7 @@ export function MainMenu() {
       <section className="drive-menu-setup" aria-label="Set up your drive">
         <fieldset><legend>Your Indian route</legend><div className="drive-environments">{environments.map(([id, label]) => <button key={id} aria-pressed={environment === id} onClick={() => setSetting('environment', id)}>{label}</button>)}</div><p className="drive-route-description">{INDIAN_ROUTES[environment]?.region} — {INDIAN_ROUTES[environment]?.description}</p></fieldset>
         <fieldset><legend>Your drive</legend><div className="drive-modes">{modes.map(({id, title, icon: Icon}) => <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}><Icon size={18} aria-hidden="true" /><span><strong>{title}</strong></span></button>)}</div><p className="drive-mode-description">{modes.find(item => item.id === mode)?.description}</p></fieldset>
-        <Button className="drive-start" onClick={() => startRun(mode)}>Start {modes.find(m => m.id === mode).title.toLowerCase()}<ArrowRight aria-hidden="true" /></Button>
+        <Button className="drive-start" onClick={() => { requestAudioStart(); startRun(mode) }}>Start {modes.find(m => m.id === mode).title.toLowerCase()}<ArrowRight aria-hidden="true" /></Button>
         <p className="drive-menu-hint">WASD or arrows to drive · C camera · Esc pause</p>
       </section>
       {about && <section className="drive-about" aria-label={`About ${brand.name}`}><h2>Made for the road</h2><p>{brand.name} is an endless driving game built with React and Three.js. Routes are original procedural interpretations of Indian regions, not geographic replicas. Landscapes are generated in the browser; live radio comes from Radio Browser. Open Settings to adjust your drive, graphics, and sound.</p></section>}

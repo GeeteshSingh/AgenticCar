@@ -2,6 +2,7 @@ import { playImpact, subscribeImpact } from '@/game/audio/impact'
 import { engineMix, soundProfile, trafficMix, currentTrafficAudio, subscribeHorn, subscribeAudioStart } from '@/game/audio/drivingMix'
 import { playerVehicle } from '@/game/config/playerVehicles'
 import { useEffect } from 'react'
+import { createGestureUnlock } from './gestureUnlock'
 import { useGameStore } from '@/stores/useGameStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 
@@ -14,9 +15,9 @@ export function DrivingAudio() {
     const voices = [], horns = []
     const audioFailure = () => useSettingsStore.setState({audioError: 'Engine audio is unavailable. Radio and driving still work; try another browser or mute engine sound.'})
     const start = () => {
-      if (context) { if (context.state === 'suspended') context.resume().then(() => useSettingsStore.setState({audioError: ''})).catch(audioFailure); return }
+      if (context) { if (context.state === 'suspended') return context.resume().then(() => context.state === 'running').catch(() => { audioFailure(); return false }); return context.state === 'running' }
       const AudioContext = window.AudioContext || window.webkitAudioContext
-      if (!AudioContext) { audioFailure(); return }
+      if (!AudioContext) { audioFailure(); return false }
       context = new AudioContext()
       engine = context.createOscillator(); engine.type = 'triangle'
       engineFilter = context.createBiquadFilter(); engineFilter.type = 'lowpass'; engineFilter.frequency.value = 650
@@ -66,13 +67,15 @@ export function DrivingAudio() {
         if (phase !== 'playing' || volume === 0) { hornGain.gain.cancelScheduledValues(context.currentTime); hornGain.gain.setTargetAtTime(0, context.currentTime, .015) }
         windGain.gain.setTargetAtTime(volume * speed / 450, context.currentTime, .15)
       }, 100)
-      context.resume().then(() => useSettingsStore.setState({audioError: ''})).catch(audioFailure)
+      return context.resume().then(() => { useSettingsStore.setState({audioError: ''}); return context.state === 'running' }).catch(() => { audioFailure(); return false })
     }
-    const unsubscribeStart = subscribeAudioStart(start)
+    const removeGestures = () => { window.removeEventListener('pointerdown', gesture); window.removeEventListener('touchend', gesture); window.removeEventListener('keydown', gesture) }
+    const unlock = createGestureUnlock(start, removeGestures)
+    const gesture = event => { if (event.isTrusted) void unlock() }
+    const unsubscribeStart = subscribeAudioStart(() => { void unlock() })
     const unsubscribeHorn = subscribeHorn(() => {
       if (useGameStore.getState().phase !== 'playing') return
-      start()
-      if (!context) return
+      if (!context || context.state !== 'running') return
       const sound = () => {
         if (useGameStore.getState().phase !== 'playing' || context.currentTime - lastHorn < .5) return
         lastHorn = context.currentTime
@@ -94,13 +97,13 @@ export function DrivingAudio() {
           hornGain.gain.linearRampToValueAtTime(0, now + .4)
         }
       }
-      if (context.state === 'running') sound()
-      else context.resume().then(sound).catch(audioFailure)
+      sound()
     })
     const unsubscribe = subscribeImpact(severity => playImpact(context, noiseBuffer, severity, useSettingsStore.getState().engineVolume))
-    window.addEventListener('pointerdown', start)
-    window.addEventListener('keydown', start)
-    return () => { unsubscribe(); unsubscribeHorn(); unsubscribeStart(); for (const voice of voices) voice.oscillator.stop(); for (const horn of horns) horn.stop(); window.removeEventListener('pointerdown', start); window.removeEventListener('keydown', start); clearInterval(timer); engine?.stop(); exhaust?.stop(); wind?.stop(); context?.close() }
+    window.addEventListener('pointerdown', gesture)
+    window.addEventListener('touchend', gesture)
+    window.addEventListener('keydown', gesture)
+    return () => { unsubscribe(); unsubscribeHorn(); unsubscribeStart(); for (const voice of voices) voice.oscillator.stop(); for (const horn of horns) horn.stop(); removeGestures(); clearInterval(timer); engine?.stop(); exhaust?.stop(); wind?.stop(); context?.close() }
   }, [])
   return null
 }
