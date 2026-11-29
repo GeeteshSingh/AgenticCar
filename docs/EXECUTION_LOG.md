@@ -40,3 +40,10 @@
 ## Phase 5 — PARTIAL
 - `a955e2d`: README test/CLI and isolated Worker instructions and `docs/QA_CHECKLIST.md` manual checks. Preview availability is stated cautiously rather than asserting Durable Objects cannot have preview URLs.
 - Next: resolve approval access; inspect and fix/record browser failures with the specified two-attempt policy; complete missing browser scenarios and cross-browser verification; commit the fixture and this log; push and rerun checks. Phase 6 is not started.
+
+## Chromium serial baseline — 2026-11-29
+- `npx playwright test --list`: 63 tests in seven files. `--project=chromium-1366 --project=chromium-1920 --workers=1 --max-failures=3 --reporter=line`: 1 passed, 3 failed, 14 did not run; stopped at the requested failure limit.
+- Group A — intentional blocked chunk requests treated as unexpected console errors: two specs, `chunks.spec.js` free-roam and optional counter; errors include `Failed to load resource: net::ERR_FAILED` and `TypeError: Failed to fetch dynamically imported module`.
+- Group B — DOM removal: two specs (`chunks.spec.js` free-roam and `flow.spec.js`); `Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.` Root component not yet confirmed.
+- Groups overlap: the free-roam failure contains both A and B. The 14 unrun tests have no baseline result in this run. Next: reproduce DOM error with trace, then isolate expected blocked-request errors per test.
+- Trace with `--trace=on` reproduced the DOM error. Instrumenting `Node.removeChild` identified the `<Html>` loading portal in `src/game/GameCanvas.jsx`: React tried to remove its `Loading free roam…` child after it was already detached. This is an app error, not a test-only error. Replaced the portal fallback with a DOM loading indicator outside the canvas; the previously failing Chromium driving-flow test passed (1/1). A sandboxed attempt could not reach npm for Wrangler; the local test succeeded with network access.
