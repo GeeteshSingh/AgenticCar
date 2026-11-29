@@ -14,7 +14,7 @@ export const test = base.extend({
     })
     page.on('console', message => {
       const value = `${message.text()} ${message.location().url || ''}`
-      const expected = (expectedFailures.get(page) || []).some(pattern => pattern.test(value)) && /ERR_FAILED|Failed to fetch dynamically imported module/i.test(value)
+      const expected = (expectedFailures.get(page) || []).some(pattern => pattern.test(value)) && /ERR_FAILED|Failed to fetch dynamically imported module|status of 404/i.test(value)
       if (message.type() === 'error' && !expected && !/favicon|logo|radioudaan|nrjaudio|THREE\.Clock/i.test(message.text())) errors.push(message.text())
     })
     await page.route('**/api/hb', route => route.fulfill({status:200,json:{ok:true}}))

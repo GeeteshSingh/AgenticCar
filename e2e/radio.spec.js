@@ -1,7 +1,8 @@
-import { test, expect, dismissHint } from './fixture.js'
+import { test, expect, dismissHint, allowBlockedRequest } from './fixture.js'
 import { mkdirSync } from 'node:fs'
 
 test('radio search, failed logo, sheet close and typing @slow', async ({ page }, testInfo) => {
+  allowBlockedRequest(page, /broken\.example\.com\/logo\.png/)
   await page.addInitScript(() => { HTMLMediaElement.prototype.play = async function () {} })
   await page.route('**/json/countrycodes**', route => route.fulfill({json:[]}))
   await page.route('**/json/stations/search**', route => route.fulfill({json:[{stationuuid:'12345678-1234-4234-8234-123456789abc',name:'Demo Radio',url_resolved:'https://stream.example.com/live',favicon:'https://broken.example.com/logo.png'}]}))
@@ -21,7 +22,7 @@ test('radio search, failed logo, sheet close and typing @slow', async ({ page },
     mkdirSync('e2e-artifacts',{recursive:true})
     await page.screenshot({path:`e2e-artifacts/radio-${testInfo.project.name}-${width}.png`})
   }
-  await page.keyboard.press('Escape'); await expect(panel).toHaveCount(0)
+  await panel.focus(); await page.keyboard.press('Escape'); await expect(panel).toHaveCount(0)
   await page.getByRole('button',{name:'Radio',exact:true}).click()
   await page.getByRole('button',{name:'Close radio'}).click(); await expect(panel).toHaveCount(0)
 })
