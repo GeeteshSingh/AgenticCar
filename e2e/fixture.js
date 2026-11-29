@@ -1,9 +1,22 @@
 import { test as base, expect } from '@playwright/test'
+const expectedFailures = new WeakMap()
+export function allowBlockedRequest(page, pattern) {
+  const patterns = expectedFailures.get(page) || []
+  patterns.push(pattern)
+  expectedFailures.set(page, patterns)
+}
 export const test = base.extend({
   page: async ({ page }, runFixture) => {
     const errors = []
-    page.on('pageerror', error => errors.push(`pageerror: ${error.message}`))
-    page.on('console', message => { if (message.type() === 'error' && !/favicon|logo|radioudaan|nrjaudio|THREE\.Clock/i.test(message.text())) errors.push(message.text()) })
+    page.on('pageerror', error => {
+      const expected = /Failed to fetch dynamically imported module/i.test(error.message) && (expectedFailures.get(page) || []).some(pattern => pattern.test(error.message))
+      if (!expected) errors.push(`pageerror: ${error.message}`)
+    })
+    page.on('console', message => {
+      const value = `${message.text()} ${message.location().url || ''}`
+      const expected = (expectedFailures.get(page) || []).some(pattern => pattern.test(value)) && /ERR_FAILED|Failed to fetch dynamically imported module/i.test(value)
+      if (message.type() === 'error' && !expected && !/favicon|logo|radioudaan|nrjaudio|THREE\.Clock/i.test(message.text())) errors.push(message.text())
+    })
     await page.route('**/api/hb', route => route.fulfill({status:200,json:{ok:true}}))
     await page.route('**/api/start', route => route.fulfill({status:200,json:{ok:true}}))
     await page.addInitScript(() => {

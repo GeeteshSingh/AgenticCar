@@ -1,4 +1,4 @@
-import { test, expect, dismissHint } from './fixture.js'
+import { test, expect, dismissHint, allowBlockedRequest } from './fixture.js'
 import { mkdirSync } from 'node:fs'
 
 test('menu, first-run hint, offline and counter @slow', async ({ page }, testInfo) => {
@@ -23,6 +23,7 @@ test('menu, first-run hint, offline and counter @slow', async ({ page }, testInf
 })
 
 test('missing API hides counter @slow', async ({ page }) => {
+  allowBlockedRequest(page, /\/api\//)
   await page.route('**/api/**', route => route.abort())
   await page.goto('/'); await dismissHint(page)
   await expect(page.getByRole('button',{name:/Start free drive/i})).toBeVisible()

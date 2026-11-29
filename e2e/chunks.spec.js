@@ -1,6 +1,7 @@
-import { test, expect, dismissHint } from './fixture.js'
+import { test, expect, dismissHint, allowBlockedRequest } from './fixture.js'
 
 test('failed free roam chunk provides retry @slow', async ({ page }) => {
+  allowBlockedRequest(page, /FreeRoamWorld-[^/\s]+\.js/)
   await page.route('**/assets/FreeRoamWorld-*.js', route => route.abort())
   await page.goto('/'); await dismissHint(page)
   await page.getByRole('button',{name:'Thar Free Roam (beta)'}).click()
@@ -12,6 +13,7 @@ test('failed free roam chunk provides retry @slow', async ({ page }) => {
 })
 
 test('failed optional counter chunk leaves the menu usable @slow', async ({ page }) => {
+  allowBlockedRequest(page, /LiveStats-[^/\s]+\.js/)
   await page.route('**/assets/LiveStats-*.js', route => route.abort())
   await page.goto('/'); await dismissHint(page)
   await expect(page.getByRole('button',{name:/Start free drive/i})).toBeVisible()

@@ -1,6 +1,8 @@
 import { test, expect } from './fixture.js'
 import { randomUUID } from 'node:crypto'
 
+test.describe.configure({ mode: 'serial' })
+
 test('local counter rejects invalid requests and throttles', async ({ request }) => {
   const head = await request.head('/api/stats'); expect(head.status()).toBe(405)
   const bad = await request.post('/api/hb',{headers:{'content-type':'application/json'},data:'{' }); expect(bad.status()).toBe(400)
