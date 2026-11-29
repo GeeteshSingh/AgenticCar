@@ -48,6 +48,7 @@ export function MainMenu() {
         <p className="drive-menu-hint">WASD or arrows to drive · C camera · Esc pause</p>
       </section>
       {about && <section className="drive-about" aria-label={`About ${brand.name}`}><h2>Made for the road</h2><p>{brand.name} is an endless driving game built with React and Three.js. Routes are original procedural interpretations of Indian regions, not geographic replicas. Landscapes are generated in the browser; live radio comes from Radio Browser. Open Settings to adjust your drive, graphics, and sound.</p></section>}
+      <footer className="drive-menu-footer"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>{feedbackUrl(FEEDBACK_URL) && <a href={feedbackUrl(FEEDBACK_URL)} target="_blank" rel="noopener noreferrer">Send feedback</a>}</footer>
     </div>
   </main>
 }
