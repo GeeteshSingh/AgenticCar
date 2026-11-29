@@ -65,7 +65,7 @@ For Cloudflare Pages, set the build command to `npm run build`, the output direc
 
 ### Checking Content Security Policy reports
 
-The optional same-origin live counter uses `/api/hb`, `/api/start`, and `/api/stats`; test those endpoints alongside the game when reviewing the deployed CSP. Local Vite without a Worker hides the counter. To run the Worker locally after `npm run build`, use `npx wrangler dev` and open the local URL it prints; this uses local Durable Object storage.
+The optional live counter sends a same-origin `/api/hb` on app startup when the tab is visible, then roughly every 60 seconds while visible. Returning to the tab or focusing it may send one after 25 seconds; the last send time is kept in sessionStorage to avoid duplicate sends on reload. Starting a drive sends `/api/start` once per run attempt; the server deduplicates starts per tab session for 24 hours. The menu polls `/api/stats` while visible; test those endpoints alongside the game when reviewing the deployed CSP. Local Vite without a Worker hides the counter. To run the Worker locally after `npm run build`, use `npx wrangler dev` and open the local URL it prints; this uses local Durable Object storage.
 
 For a preview check, open two separate browsers, start a drive in each, and confirm the counts change. Check that the menu hides the counter when the API is unavailable, verify the display thresholds and phone layout, and test the Cloudflare preview before merging. The online count includes menu visitors; the start count represents distinct tab sessions rather than every run.
 
