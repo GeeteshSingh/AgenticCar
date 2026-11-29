@@ -13,7 +13,7 @@ export function AppShell() {
     <div className="h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
       <GameRouter />
       <SettingsPanel />
-      <ChunkBoundary fallback={null}><Suspense fallback={null}><RadioPanel /></Suspense></ChunkBoundary>
+      <ChunkBoundary fallback={<button className="radio-chunk-status" onClick={() => window.location.reload()}>Radio unavailable · Retry</button>}><Suspense fallback={<span className="radio-chunk-status" role="status">Loading radio…</span>}><RadioPanel /></Suspense></ChunkBoundary>
       <DrivingAudio />
     </div>
   )

@@ -413,3 +413,5 @@
 .drive-hint-overlay { position:fixed; inset:0; z-index:80; display:grid; place-items:center; background:#0019; padding:20px; }
 .drive-hint-overlay > div { max-width:360px; padding:20px; background:#10241d; color:#f3f5ee; border:1px solid #69877a; border-radius:12px; }
 .drive-hint-overlay button { min-height:44px; padding:8px 16px; }
+
+.radio-chunk-status { position:fixed; right:16px; bottom:16px; z-index:40; padding:10px 14px; color:#fff; background:#10241d; border:1px solid #69877a; border-radius:10px; }
