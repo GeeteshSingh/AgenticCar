@@ -39,3 +39,9 @@ Do not adopt its large asset library, real-world logos, audio files, user-genera
 1. Should respawn return to the last safe road point or the nearest intersection?
 2. Should the first map show only your location, or allow travel to discovered places?
 3. Which local reward matters most: vehicle colours, discoveries, or driving milestones?
+
+## Decisions
+
+1. Respawn uses the nearest safe road point. If the player is more than 150 metres from the road grid, use the original spawn as the reference and find a safe point there. Do not retain a last-safe point.
+2. The schematic map shows the player, heading and labelled stops; it does not provide fast travel.
+3. Future colour rewards should be triggered by milestones. This records direction, not an implemented rewards system.
