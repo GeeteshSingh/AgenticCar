@@ -1,6 +1,6 @@
 import { test as base, expect } from '@playwright/test'
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  page: async ({ page }, runFixture) => {
     const errors = []
     page.on('pageerror', error => errors.push(`pageerror: ${error.message}`))
     page.on('console', message => { if (message.type() === 'error' && !/favicon|logo|radioudaan|nrjaudio|THREE\.Clock/i.test(message.text())) errors.push(message.text()) })
@@ -15,7 +15,7 @@ export const test = base.extend({
         if (Native) window[name] = new Proxy(Native, { construct(target, args, newTarget) { window.__audioCreations.push(new Error('AudioContext creation').stack); return Reflect.construct(target, args, newTarget) } })
       }
     })
-    await use(page)
+    await runFixture(page)
     if (page.url() !== 'about:blank') {
       const violations = await page.evaluate(() => window.__cspViolations || []).catch(() => [])
       expect(violations, 'CSP violations').toEqual([])

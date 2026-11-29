@@ -28,3 +28,15 @@
 - `39cbbcc`: textarea focus and global reduced-motion safeguards. Existing radio states, respawn and map controls retained.
 - `npm run test:all` passed after the JSX fix: 46 lint warnings; main 363,833 bytes gzip. Contrast, actual flip recovery, layout and browser behavior remain unverified until Phase 4.
 - Next: Phase 4 browser and CLI tests.
+
+## Phase 4 — BLOCKED: browser gate not met
+- `d310af6`: installed approved @playwright/test; Chromium, Firefox and WebKit downloads succeeded. `618112e`, `6924c18`, `58a33f5`, `48aa6ad`, `7c04f2c`, `a059490`: Playwright configuration, initial specs, CLI, workflow and screenshots.
+- Local CLI against Wrangler passed root headers, stats, HEAD 405, /privacy, /terms, old brand 404, immutable assets, invalid JSON 400, oversized 413, heartbeat 200 and repeat 429.
+- Full Playwright run: 13 passed, 46 failed, 4 skipped. Per project (pass/fail/skip): chromium-1366 2/6/1; chromium-1920 2/6/1; pixel-5 2/7/0; firefox 4/4/1; webkit 1/7/1; iphone-13 1/8/0; iphone-landscape 1/8/0.
+- Exact recurring failures: `NotFoundError: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node`; `Failed to load resource: net::ERR_FAILED` in intentionally blocked API/chunk scenarios; `TypeError: Failed to fetch dynamically imported module`; route pause locator timed out; local Wrangler logged `SQLITE_BUSY_RECOVERY`. Browser failures must be investigated; do not enforce CSP.
+- `npm run test:all` initially failed on Oxlint false-positive `react-hooks(rules-of-hooks)` for the Playwright fixture callback named `use`; renamed it `runFixture` in the working tree and reran successfully: 46 warnings, main 363,833 bytes gzip. This fix is UNCOMMITTED.
+- Automated approval service hit its usage limit while attempting to validate and commit a follow-up change. No approval was granted; do not bypass it. Subsequent Git commits/pushes and final clean-worktree verification remain blocked until approval is available.
+
+## Phase 5 — PARTIAL
+- `a955e2d`: README test/CLI and isolated Worker instructions and `docs/QA_CHECKLIST.md` manual checks. Preview availability is stated cautiously rather than asserting Durable Objects cannot have preview URLs.
+- Next: resolve approval access; inspect and fix/record browser failures with the specified two-attempt policy; complete missing browser scenarios and cross-browser verification; commit the fixture and this log; push and rerun checks. Phase 6 is not started.
