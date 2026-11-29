@@ -18,6 +18,10 @@ npm test         # Gameplay, lifecycle, world, settings and radio regression tes
 npm run lint     # Oxlint
 npm run build    # Production files in dist/
 npm run preview  # Serve the production build locally after building
+npm run test:all # Unit, lint, build and distribution checks
+npm run test:e2e # Chromium and Pixel emulation
+npm run test:e2e:all # All configured Playwright projects
+npm run check:live -- <url> --safe # Read-only checks against a deployment
 ```
 
 ## Your drive
@@ -65,7 +69,7 @@ For Cloudflare Pages, set the build command to `npm run build`, the output direc
 
 ### Checking Content Security Policy reports
 
-The optional same-origin live counter uses `/api/hb`, `/api/start`, and `/api/stats`; test those endpoints alongside the game when reviewing the deployed CSP. Local Vite without a Worker hides the counter. To run the Worker locally after `npm run build`, use `npx wrangler dev` and open the local URL it prints; this uses local Durable Object storage.
+The optional live counter sends a same-origin `/api/hb` on app startup when the tab is visible, then roughly every 60 seconds while visible. Returning to the tab or focusing it may send one after 25 seconds; the last send time is kept in sessionStorage to avoid duplicate sends on reload. Starting a drive sends `/api/start` once per run attempt; the server deduplicates starts per tab session for 24 hours. The menu polls `/api/stats` while visible; test those endpoints alongside the game when reviewing the deployed CSP. Local Vite without a Worker hides the counter. To run the Worker locally after `npm run build`, use `npx wrangler dev` and open the local URL it prints; this uses local Durable Object storage.
 
 For a preview check, open two separate browsers, start a drive in each, and confirm the counts change. Check that the menu hides the counter when the API is unavailable, verify the display thresholds and phone layout, and test the Cloudflare preview before merging. The online count includes menu visitors; the start count represents distinct tab sessions rather than every run.
 
@@ -88,3 +92,19 @@ Presence uses one SQLite row per hashed session, updated about once per 60 secon
 See [Cloudflare Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) for current limits and billing.
 
 Live counter abuse limits admit at most 30 new sessions and 120 heartbeats per minute, with at most 2,000 presence rows and a 40,000 daily conservative write-unit budget: four units per accepted heartbeat or start and three per purged row (a new session starting directly reserves eight). The budget resets at UTC midnight. Additional SQLite writes, indexes, start records and alarms consume Cloudflare quota too; these limits leave margin rather than guaranteeing the free tier. Clients back off for five minutes on 429 or 503. Counts remain approximate: abuse can inflate them within these limits, so they are not audited traffic.
+
+### Browser tests and isolated Worker checks
+
+Install the Playwright browsers with `npx playwright install chromium firefox webkit`, then run `npm run test:e2e:all`. The test server builds the app and starts local Wrangler on port 8788; reports are in `playwright-report/` and screenshots in `e2e-artifacts/`. These tests do not establish real-device appearance, sound or performance.
+
+A Cloudflare branch preview URL may not be available to you; this does not mean Durable Objects categorically lack preview support. If necessary, an account owner can manually deploy a **separate throwaway** Worker and run the safe checks:
+
+```sh
+npm run build
+npx wrangler deploy --name wayfound-preview
+npm run check:live -- https://YOUR-PREVIEW-URL --safe
+# Only after confirming this is the disposable Worker; deletes its data:
+npx wrangler delete --name wayfound-preview
+```
+
+Do not substitute the production Worker name. Omitting `--safe` sends test heartbeats and writes to that Worker's counter. Review Cloudflare's current deployment and billing behavior before running these commands.

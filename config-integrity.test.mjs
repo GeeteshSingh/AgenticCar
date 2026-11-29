@@ -43,3 +43,26 @@ test('billboard and fictional product data is valid and unique', () => {
 test.skip('every vehicle has a dedicated sound profile', () => {
   for (const v of PLAYER_VEHICLES) assert.ok(SOUND_PROFILES[v.type], `${v.type} has no dedicated sound profile`)
 })
+
+test('feedback link is hidden until a URL is configured', async () => {
+  const { feedbackUrl } = await import('./src/config/feedback.js')
+  assert.equal(feedbackUrl(''), null)
+  assert.equal(feedbackUrl('https://example.com/feedback'), 'https://example.com/feedback')
+})
+
+
+test('drive hint appears until dismissed, including unavailable storage', async () => {
+  const { shouldShowDriveHint, dismissDriveHint } = await import('./src/ui/menus/firstRunHint.js')
+  const values = new Map(), storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key,value)}
+  assert.equal(shouldShowDriveHint(storage), true); dismissDriveHint(storage); assert.equal(shouldShowDriveHint(storage), false)
+  assert.equal(shouldShowDriveHint({getItem(){ throw new Error('blocked') }}), true)
+})
+
+
+test('drive sharing uses clipboard when native sharing is unavailable', async () => {
+  const { shareDrive } = await import('./src/ui/results/shareDrive.js')
+  let copied = ''
+  assert.equal(await shareDrive({clipboard:{writeText: async value => { copied = value }}}, 'https://example.com', 'Drive'), 'copied')
+  assert.equal(copied, 'https://example.com')
+  assert.equal(await shareDrive({}, 'https://example.com', 'Drive'), 'unavailable')
+})

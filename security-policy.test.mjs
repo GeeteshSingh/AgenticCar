@@ -9,6 +9,8 @@ test('static hosting headers retain the expected security policies', () => {
   const policy = headers.match(/^\s*Content-Security-Policy-Report-Only:\s*(.+)$/mi)?.[1]
   assert.ok(policy)
   for (const directive of ["object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'", "'wasm-unsafe-eval'"]) assert.ok(policy.includes(directive), directive)
+  const connect = policy.split(';').find(d => d.trim().startsWith('connect-src '))
+  assert.equal(connect.trim(), "connect-src 'self' https://de1.api.radio-browser.info https://nl1.api.radio-browser.info https://at1.api.radio-browser.info")
   const script = policy.split(';').find(d => d.trim().startsWith('script-src '))
   assert.ok(script)
   assert.doesNotMatch(script, /'unsafe-eval'|'unsafe-inline'/)
@@ -20,4 +22,16 @@ test('source avoids dangerous HTML injection primitives and external scripts', (
     assert.doesNotMatch(readFileSync(file, 'utf8'), /dangerouslySetInnerHTML|\binnerHTML\s*=|\bdocument\.write\s*\(|\beval\s*\(/, file)
   }
   assert.doesNotMatch(readFileSync('index.html', 'utf8'), /<script\b[^>]*\bsrc\s*=\s*["'](?:https?:)?\/\//i)
+})
+
+test('only hashed assets receive immutable caching', () => {
+  const headers = readFileSync('public/_headers', 'utf8')
+  assert.match(headers, /^\/assets\/\*\s*\n\s+Cache-Control: public, max-age=31536000, immutable\s*$/m)
+  assert.doesNotMatch(headers.split('/assets/*')[0], /Cache-Control:/)
+})
+
+test('security contact file includes a clearly marked placeholder and expiry', () => {
+  const security = readFileSync('public/.well-known/security.txt', 'utf8')
+  assert.match(security, /Contact: mailto:EDIT-ME@example\.com/)
+  assert.match(security, /Expires: 2027-11-29T00:00:00\.000Z/)
 })

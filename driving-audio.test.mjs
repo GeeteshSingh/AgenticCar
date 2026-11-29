@@ -21,3 +21,21 @@ assert.equal(new Set(types.map(type => soundProfile(type).horn.join(','))).size,
 assert.equal(new Set(types.filter(type => type !== 'cycle').map(type => engineMix(60, 1, 'playing', type).frequency)).size, 8)
 assert.equal(engineMix(75, 1, 'playing', 'suv', 150).frequency, engineMix(50, 1, 'playing', 'suv', 100).frequency, 'audio follows relative speed')
 assert.equal(engineMix(999, 1, 'playing', 'suv', 150).frequency, engineMix(150, 1, 'playing', 'suv', 150).frequency, 'audio progress is capped')
+
+const { createGestureUnlock } = await import('./src/game/audio/gestureUnlock.js')
+let attempts = 0, unlocked = false
+const unlock = createGestureUnlock(() => { attempts++; return Promise.resolve(true) }, () => { unlocked = true })
+assert.equal(attempts, 0)
+await unlock(); await unlock()
+assert.equal(attempts, 1)
+assert.equal(unlocked, true)
+const { mock } = await import('node:test')
+mock.timers.enable({ apis: ['setTimeout'] })
+let scheduledAttempts = 0
+const slowUnlock = createGestureUnlock(() => { scheduledAttempts++; return new Promise(resolve => setTimeout(() => resolve(true), 100)) }, () => {})
+const pendingA = slowUnlock(), pendingB = slowUnlock()
+assert.equal(scheduledAttempts, 1)
+mock.timers.tick(100)
+assert.equal(await pendingA, true)
+assert.equal(await pendingB, true)
+mock.timers.reset()

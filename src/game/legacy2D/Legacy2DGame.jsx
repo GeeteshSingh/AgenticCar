@@ -1,3 +1,4 @@
+import { shouldIgnoreHotkey } from '@/game/input/keyPolicy'
 import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -159,6 +160,7 @@ export function Legacy2DCarGame() {
   }
 
   const handleKeyDown = (e) => {
+    if (shouldIgnoreHotkey(e)) return
     if (gameState !== 'playing') return
     if (e.key === 'ArrowLeft' && playerLane > 0) {
       setPlayerLane((prev) => prev - 1)

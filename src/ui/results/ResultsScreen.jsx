@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { brand } from '@/config/brand'
+import { shareDrive } from './shareDrive'
 import { Button } from '@/components/ui/button'
 import './results.css'
 import { useGameStore } from '@/stores/useGameStore'
@@ -21,6 +23,7 @@ export function ResultsScreen() {
   const startRun = useGameStore((s) => s.startRun)
   const returnToMenu = useGameStore((s) => s.returnToMenu)
 
+  const [shareStatus, setShareStatus] = useState('')
   const dialog = useRef()
   useEffect(() => {
     const node = dialog.current
@@ -53,7 +56,7 @@ export function ResultsScreen() {
         </div>
         <div className="results-actions">
           <Button autoFocus onClick={() => startRun(mode || 'endless')}>Drive again</Button>
-          <Button variant="outline" onClick={returnToMenu}>Main menu</Button>
+          <Button variant="outline" onClick={returnToMenu}>Change route</Button><Button variant="outline" onClick={async () => { const result = await shareDrive(navigator, window.location.origin, brand.tagline); setShareStatus(result === 'copied' ? 'Link copied' : result === 'unavailable' ? 'Sharing unavailable' : '') }}>Share</Button>{shareStatus && <span role="status">{shareStatus}</span>}
         </div>
       </header>
       <dl className="results-metrics">{metrics.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>

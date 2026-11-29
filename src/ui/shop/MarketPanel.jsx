@@ -1,3 +1,4 @@
+import { shouldIgnoreHotkey } from '@/game/input/keyPolicy'
 import { useEffect, useRef, useState } from 'react'
 import { PRODUCTS, restoreCart, updateCart } from './catalog'
 import './market.css'
@@ -18,7 +19,7 @@ export function MarketPanel({ onClose }) {
   }
   return <div className="market-overlay" role="dialog" aria-modal="true" aria-labelledby="market-title" ref={panel} onPointerDown={event => { if (event.target === event.currentTarget) onClose() }} onKeyDown={event => {
     event.stopPropagation()
-    if (event.key === 'Escape') { event.preventDefault(); onClose() }
+    if (event.key === 'Escape' && !shouldIgnoreHotkey(event)) { event.preventDefault(); onClose() }
     if (event.key === 'Tab') {
       const controls = [...panel.current.querySelectorAll('button:not(:disabled)')]
       if (event.shiftKey && document.activeElement === controls[0]) { event.preventDefault(); controls.at(-1).focus() }

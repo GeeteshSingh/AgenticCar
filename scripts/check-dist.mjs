@@ -20,6 +20,7 @@ const unexpectedBrand = walk('dist/brand').filter(file => !['dist/brand/logo.svg
 assert.deepEqual(unexpectedBrand, [], `Unexpected brand assets: ${unexpectedBrand.join(', ')}`)
 for (const file of walk('dist').filter(f => /\.(?:js|html|css|map)$/.test(f))) {
   const data = readFileSync(file, 'utf8')
+  if (file.endsWith('.js')) assert.doesNotMatch(data, /\beval\s*\(/, `${file} contains eval()` )
   for (const forbidden of [/https?:\/\/(?:localhost|127\.0\.0\.1)(?=[:/\s?#'"`]|$)/i, /\?stats\b/, /\/Users\//]) {
     assert.doesNotMatch(data, forbidden, `${file} contains a forbidden development reference`)
   }

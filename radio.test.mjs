@@ -134,3 +134,21 @@ test('malformed directory entries are ignored safely', async () => {
   const { normalizeStation } = await import('./src/game/audio/catalog.js')
   for (const value of [null, undefined, 3, [], 'station']) assert.equal(normalizeStation(value), null)
 })
+
+test('failed station logos remain suppressed for the session', async () => {
+  const { logoAvailable, rememberFailedLogo } = await import('./src/ui/radio/logoState.js')
+  assert.equal(logoAvailable('https://radio.example/logo.png'), true)
+  rememberFailedLogo('https://radio.example/logo.png')
+  assert.equal(logoAvailable('https://radio.example/logo.png'), false)
+  assert.equal(logoAvailable('https://other.example/logo.png'), true)
+})
+
+test('failed logos remain suppressed after a page reload within the tab session', async () => {
+  const data = new Map()
+  globalThis.sessionStorage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) }
+  const first = await import('./src/ui/radio/logoState.js?first')
+  first.rememberFailedLogo('https://broken.example/logo')
+  const reloaded = await import('./src/ui/radio/logoState.js?reload')
+  assert.equal(reloaded.logoAvailable('https://broken.example/logo'), false)
+  delete globalThis.sessionStorage
+})
