@@ -4,6 +4,8 @@ export const test = base.extend({
     const errors = []
     page.on('pageerror', error => errors.push(`pageerror: ${error.message}`))
     page.on('console', message => { if (message.type() === 'error' && !/favicon|logo|radioudaan|nrjaudio|THREE\.Clock/i.test(message.text())) errors.push(message.text()) })
+    await page.route('**/api/hb', route => route.fulfill({status:200,json:{ok:true}}))
+    await page.route('**/api/start', route => route.fulfill({status:200,json:{ok:true}}))
     await page.addInitScript(() => {
       window.__cspViolations = []
       window.__audioCreations = []
