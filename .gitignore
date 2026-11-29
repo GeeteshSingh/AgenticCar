@@ -24,3 +24,8 @@ dist-ssr
 *.sw?
 
 .wrangler/
+
+# Browser test output
+playwright-report/
+test-results/
+e2e-artifacts/
