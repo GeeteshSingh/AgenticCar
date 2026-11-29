@@ -34,3 +34,10 @@ for i in $(seq 1 30); do curl -s -o /dev/null -w '%{http_code}\n' -X POST "$prev
 ```
 
 Expect 400 for malformed JSON, 413 for the oversized body, and 429 for throttled heartbeats. The burst uses the same session as the prior heartbeat, so all requests may be throttled. Inspect GET for `public, s-maxage=15`, `application/json`, and `nosniff`; POST responses use `no-store`. No CORS header should be present. Check that the counter disappears if the API returns 404, verify mobile layout and reduced motion, and confirm two separate browser sessions are reflected before merging.
+
+## Laptop input and display
+
+- [ ] Chrome, Edge, Firefox and Safari: test integrated GPU and battery saver, at 100%, 125% and 150% zoom on 1366×768, 1536×864, 1920×1080 and 2560×1440. Record overlaps and frame times.
+- [ ] On a touchscreen laptop, verify keyboard hints remain visible and Settings → Show touch controls enables buttons. Check keyboard and touch together.
+- [ ] Focus the canvas, try driving keys, Ctrl/Cmd shortcuts, Tab and F-keys; blur and use Click to play. Hide the tab and confirm the game pauses.
+- [ ] Toggle fullscreen, test unsupported fullscreen, and verify the quality suggestion after sustained slow frames. Record DPR and image clarity before and after adaptive downscale.
