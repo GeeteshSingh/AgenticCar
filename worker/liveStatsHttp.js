@@ -4,6 +4,10 @@ export function jsonResponse(body, status = 200, cache = 'no-store', extra = {})
   return Response.json(body, { status, headers: { 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff', ...extra } })
 }
 
+export async function guardFailure(code, action) {
+  try { return await action() } catch { console.error(code); return jsonResponse({ error: 'unavailable' }, 503) }
+}
+
 export async function handleApi(request, env) {
   if (String(env.LIVE_STATS_ENABLED ?? 'true').toLowerCase() === 'false') return jsonResponse({ error: 'Not found' }, 404)
   const url = new URL(request.url), path = url.pathname

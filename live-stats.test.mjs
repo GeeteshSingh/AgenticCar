@@ -115,4 +115,17 @@ assert.equal(pollAt, 60000)
 pollClock = 60000; pollVisible = false; pollTimer(); assert.equal(polls, 1)
 pollVisible = true; pollListener(); await Promise.resolve(); assert.equal(polls, 2)
 finishLoad(null); await new Promise(resolve => setTimeout(resolve, 0))
+assert.equal(pollAt, 360000)
 stopA(); stopB()
+
+const { guardFailure } = await import('./worker/liveStatsHttp.js')
+const oldError = console.error, logs = []
+console.error = code => logs.push(code)
+const brokenStorage = { read() { throw new Error('private storage detail') } }
+const failed = await guardFailure('DO_REQUEST', () => brokenStorage.read())
+console.error = oldError
+assert.equal(failed.status, 503)
+assert.deepEqual(await failed.json(), {error:'unavailable'})
+assert.equal(failed.headers.get('cache-control'), 'no-store')
+assert.equal(failed.headers.get('x-content-type-options'), 'nosniff')
+assert.deepEqual(logs, ['DO_REQUEST'])

@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
 import { createPresence, recordStart, DEDUPE_MS } from './liveStatsLogic.js'
-import { handleApi, jsonResponse } from './liveStatsHttp.js'
+import { guardFailure, handleApi, jsonResponse } from './liveStatsHttp.js'
 
 export class LiveStats extends DurableObject {
   constructor(ctx, env) {
@@ -23,6 +23,7 @@ export class LiveStats extends DurableObject {
     })
   }
   async fetch(request) {
+    return guardFailure('DO_REQUEST', async () => {
     const path = new URL(request.url).pathname, now = Date.now()
     if (request.method === 'GET' && path === '/api/stats') {
       const total = this.sql.exec('SELECT total FROM counter WHERE id=1').one().total
@@ -38,19 +39,24 @@ export class LiveStats extends DurableObject {
       if (await this.storage.getAlarm() === null) await this.storage.setAlarm(now + DEDUPE_MS + 1000)
     }
     return jsonResponse({ ok: true })
+    })
   }
   async alarm() {
+    return guardFailure('DO_ALARM', async () => {
     const now = Date.now()
     this.sql.exec('DELETE FROM starts WHERE created <= ?', now - DEDUPE_MS)
     const next = this.sql.exec('SELECT MIN(created) AS oldest FROM starts').one().oldest
     if (next !== null) await this.storage.setAlarm(next + DEDUPE_MS + 1000)
+    })
   }
 }
 
 export default {
   fetch(request, env) {
+    return guardFailure('WORKER_REQUEST', async () => {
     const path = new URL(request.url).pathname
     if (path.startsWith('/api/')) return handleApi(request, env)
     return env.ASSETS.fetch(request)
+    })
   },
 }
