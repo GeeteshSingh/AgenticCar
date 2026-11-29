@@ -118,11 +118,16 @@ export function RadioPanel() {
   const locationField = (field, value) => radio.setLocation({ ...radio.location, [field]: value })
   return <div className={`radio-root ${['playing', 'paused'].includes(phase) ? 'radio-root-driving' : ''}`} onKeyDown={event => { if (radio.open) event.stopPropagation() }} onKeyUp={event => { if (radio.open) event.stopPropagation() }}>
     <button ref={toggleRef} className="radio-toggle" onClick={() => radio.open ? close() : radio.setOpen(true)} aria-expanded={radio.open} aria-controls="radio-panel" aria-label="Radio">♫ <span className="radio-toggle-label">{radio.status === 'playing' ? radio.selected?.name : 'Radio'} <span className="radio-state">{radio.status === 'loading' ? 'Connecting…' : ''}</span></span></button>
+    {radio.open && <div className="radio-backdrop" onPointerDown={close} aria-hidden="true" />}
     {radio.open && <section id="radio-panel" ref={panelRef} tabIndex={-1} aria-label="Internet radio" className="radio-panel" onKeyDown={event => {
       if (event.key === 'Escape') { event.stopPropagation(); close() }
+      if (event.key === 'Tab') {
+        const items = [...event.currentTarget.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]')].filter(item => item.getClientRects().length)
+        if (items.length && (event.shiftKey ? document.activeElement === items[0] || document.activeElement === event.currentTarget : document.activeElement === items.at(-1))) { event.preventDefault(); (event.shiftKey ? items.at(-1) : items[0]).focus() }
+      }
       event.stopPropagation()
     }} onKeyUp={event => event.stopPropagation()}>
-      <header><div><small>ON THE ROAD</small><h2>Radio</h2></div><button onClick={close} aria-label="Close radio">×</button></header>
+      <header><div><small>ON THE ROAD</small><h2>Radio</h2></div><button onClick={close} aria-label="Close radio">Close</button></header>
       <div className="radio-now">
         <div className="radio-now-title"><div><strong>{radio.selected?.name || 'Find your soundtrack'}</strong><small>{radio.selected ? [radio.selected.country, radio.selected.codec, radio.selected.bitrate ? `${radio.selected.bitrate} kbps` : ''].filter(Boolean).join(' · ') || 'Internet radio' : 'Choose a station below'}</small></div><span className="radio-live" aria-live="polite">{radio.status === 'playing' ? 'LIVE' : radio.status === 'loading' ? 'CONNECTING' : radio.status.toUpperCase()}</span></div>
         <div className="radio-live-rule" aria-hidden="true"><span /></div>
