@@ -41,3 +41,12 @@ Expect 400 for malformed JSON, 413 for the oversized body, and 429 for throttled
 - [ ] On a touchscreen laptop, verify keyboard hints remain visible and Settings → Show touch controls enables buttons. Check keyboard and touch together.
 - [ ] Focus the canvas, try driving keys, Ctrl/Cmd shortcuts, Tab and F-keys; blur and use Click to play. Hide the tab and confirm the game pauses.
 - [ ] Toggle fullscreen, test unsupported fullscreen, and verify the quality suggestion after sustained slow frames. Record DPR and image clarity before and after adaptive downscale.
+
+
+## Release manual checks
+
+- [ ] Real iPhone and Android: drive, rotate and check touch targets.
+- [ ] Verify driving audio and horn after the first tap.
+- [ ] Check an isolated Worker's CSP in a real browser across all routes, radio, shop and pause before enforcement.
+- [ ] Have privacy, terms and the security contact reviewed and replaced as appropriate.
+- [ ] Review menu, HUD and radio screenshots in `e2e-artifacts/`; screenshots do not certify appearance or performance.
