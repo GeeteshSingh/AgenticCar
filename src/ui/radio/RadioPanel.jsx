@@ -5,6 +5,7 @@ import { useGameStore } from '../../stores/useGameStore'
 import { getCountries, recordStationClick, searchStations } from '../../game/audio/catalog'
 import { createRadioPlayer } from '../../game/audio/player'
 import { MAX_PLAYLIST_BYTES, parsePlaylist } from '../../game/audio/playlist'
+import { logoAvailable, rememberFailedLogo } from './logoState'
 import './radio.css'
 
 const countryNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['en'], { type: 'region' }) : null
@@ -16,6 +17,7 @@ export function RadioPanel() {
   const [countries, setCountries] = useState([]), [results, setResults] = useState([])
   const [query, setQuery] = useState(''), [genre, setGenre] = useState(''), [language, setLanguage] = useState('')
   const [tab, setTab] = useState('discover'), [loading, setLoading] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('')
+  const [, setLogoVersion] = useState(0)
   const [located, setLocated] = useState(null), [locating, setLocating] = useState(false)
   const panelRef = useRef(null), toggleRef = useRef(null)
   useEffect(() => {
@@ -146,7 +148,7 @@ export function RadioPanel() {
       {tab === 'playlist' && <div className="radio-import"><label>Import audio M3U / M3U8<input type="file" accept=".m3u,.m3u8" onChange={importPlaylist} /></label><p className="radio-hint">Public HTTPS audio streams only. No video, credentials or media-segment playlists. HLS radio entries require radio="true" and native browser support (typically Safari).</p>{radio.playlistName && <div>{radio.playlistName} <button onClick={() => radio.setPlaylist([], '')}>Clear playlist</button></div>}</div>}
       {error && <p className="radio-error" role="alert">{error}</p>}{notice && <p className="radio-hint" role="status">{notice}</p>}{radio.persistenceError && <p className="radio-error" role="alert">{radio.persistenceError}</p>}
       <div className="radio-stations" aria-label="Stations" aria-busy={loading}>{stations.map(station => <article key={station.id} className={station.id === radio.selected?.id ? 'selected' : ''}>
-        {station.logo ? <img src={station.logo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.style.display = 'none' }} /> : <span aria-hidden="true" className="radio-logo">♫</span>}
+        {logoAvailable(station.logo) ? <img src={station.logo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => { rememberFailedLogo(station.logo); setLogoVersion(value => value + 1) }} /> : <span aria-hidden="true" className="radio-logo">♫</span>}
         <button className="radio-station" onClick={() => play(station)}><strong>{station.name}</strong><small>{[station.country, station.state, station.codec, station.bitrate ? `${station.bitrate} kbps` : '', station.online === true ? 'Directory: online' : ''].filter(Boolean).join(' · ')}</small></button>
         <button onClick={() => radio.toggleFavorite(station)} aria-label={`${radio.favorites.some(s => s.id === station.id) ? 'Remove' : 'Add'} ${station.name} ${radio.favorites.some(s => s.id === station.id) ? 'from' : 'to'} favorites`}>{radio.favorites.some(s => s.id === station.id) ? '★' : '☆'}</button>
       </article>)}{!stations.length && !loading && <p className="radio-hint">{tab === 'discover' ? 'Search to discover stations. Try fewer filters if no stations match.' : 'Nothing here yet.'}</p>}</div>
