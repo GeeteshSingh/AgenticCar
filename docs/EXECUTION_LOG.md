@@ -12,3 +12,10 @@
 - `c4eb8b3`: merged polish-final; resolved audio impact-speed versus gesture-unlock and radio hotkey-guard versus logo/focus conflicts by retaining both; full tests passed.
 - Existing: shared hotkey guard and tests, lazy map and radio, gesture-based audio unlock, sessionStorage heartbeat timestamp, radio logo fallback, field identifiers and sheet controls. Runtime browser verification remains Phase 4.
 - Main JS: 363,360 bytes gzip, below 371,786; lint: 46 warnings. Next: Phase 2 security.
+
+## Phase 2 — DONE; browser CSP verification pending
+- `1e5861a`: added security.txt with an explicitly marked contact placeholder; owner must replace it. Existing immutable asset-cache rule retained.
+- `ef2b454`: tightened Report-Only connect-src to the three statically configured Radio Browser API hosts; media and image HTTPS remain open. Browser/network validation is pending.
+- `c188fd9`: distribution scripts reject `eval(` in any generated JS (stricter than only application code); existing localhost, source-path and brand checks retained.
+- `ea8d88f`: CI production audit; `npm audit --omit=dev --audit-level=high` passed with zero findings. Dependabot major ignores were already present.
+- `npm run test:all`: passed; 46 warnings; main 363,360 bytes gzip. Next: Phase 3 flow and UI.
