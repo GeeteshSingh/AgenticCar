@@ -155,3 +155,17 @@ const { presenceLimit } = await import('./worker/liveStatsLogic.js')
 assert.equal(presenceLimit(true, 1999), 200)
 assert.equal(presenceLimit(true, 2000), 429)
 assert.equal(presenceLimit(false, 2000), 200)
+const { cleanupExpired } = await import('./worker/liveStatsLogic.js')
+const expiryRows = [{ last: 0 }, { last: 200000 }], startRows = []
+const cleanupStore = {
+  deletePresenceBefore: cutoff => { for (let i=expiryRows.length-1;i>=0;i--) if (expiryRows[i].last <= cutoff) expiryRows.splice(i,1) },
+  deleteStartsBefore: cutoff => { for (let i=startRows.length-1;i>=0;i--) if (startRows[i] <= cutoff) startRows.splice(i,1) },
+  oldestPresence: () => expiryRows.length ? Math.min(...expiryRows.map(x => x.last)) : null,
+  oldestStart: () => startRows.length ? Math.min(...startRows) : null,
+}
+assert.equal(cleanupExpired(cleanupStore, 450000), 650000)
+assert.equal(expiryRows.length, 1)
+assert.equal(cleanupExpired(cleanupStore, 650000), null)
+assert.equal(expiryRows.length, 0)
+admission.accountDeletes(17)
+assert.equal(admissionState.writes, 18)

@@ -4,6 +4,11 @@ export const validSession = id => typeof id === 'string' && /^[a-f0-9]{8}-[a-f0-
 export const presenceLimit = (isNew, count) => isNew && count >= LIVE_STATS_TIMING.maxRows ? 429 : 200
 export function createAdmission(store, now = Date.now) {
   return {
+    accountDeletes(count) {
+      if (!count) return
+      const day = Math.floor(now() / 86400000), state = store.read() || {}
+      store.write({ ...state, day, writes: (state.day === day ? state.writes : 0) + count })
+    },
     accept(isNew, extraWrites = 0) {
       const time = now(), minute = Math.floor(time / 60000), day = Math.floor(time / 86400000)
       const previous = store.read() || {}
@@ -34,10 +39,20 @@ export function createPresence(store, now = Date.now) {
     count() { return store.countAfter(now() - LIVE_STATS_TIMING.presenceMs) },
   }
 }
-export function recordStart(storage, sql, hash, now) {
+export function cleanupExpired(store, now) {
+  store.deletePresenceBefore(now - LIVE_STATS_TIMING.retentionMs)
+  store.deleteStartsBefore(now - DEDUPE_MS)
+  const presence = store.oldestPresence(), start = store.oldestStart()
+  const deadlines = []
+  if (presence !== null) deadlines.push(presence + LIVE_STATS_TIMING.retentionMs)
+  if (start !== null) deadlines.push(start + DEDUPE_MS)
+  return deadlines.length ? Math.min(...deadlines) : null
+}
+export function recordStart(storage, sql, hash, now, onDeletes = () => {}) {
   let added = false
   storage.transactionSync(() => {
-    sql.exec('DELETE FROM starts WHERE created <= ?', now - DEDUPE_MS)
+    const deleted = sql.exec('DELETE FROM starts WHERE created <= ?', now - DEDUPE_MS)
+    onDeletes(deleted.rowsWritten || 0)
     const inserted = sql.exec('INSERT OR IGNORE INTO starts (hash,created) VALUES (?,?)', hash, now)
     if (inserted.rowsWritten) { sql.exec('UPDATE counter SET total=total+1 WHERE id=1'); added = true }
   })

@@ -1,1 +1,1 @@
-export const LIVE_STATS_TIMING = Object.freeze({ heartbeatMs: 60000, presenceMs: 150000, minHeartbeatMs: 20000, purgeIntervalMs: 60000, retentionMs: 600000, newPerMinute: 30, heartbeatsPerMinute: 120, maxRows: 2000, dailyWrites: 40000 })
+export const LIVE_STATS_TIMING = Object.freeze({ heartbeatMs: 60000, presenceMs: 150000, minHeartbeatMs: 20000, purgeIntervalMs: 60000, retentionMs: 450000, newPerMinute: 30, heartbeatsPerMinute: 120, maxRows: 2000, dailyWrites: 40000 })

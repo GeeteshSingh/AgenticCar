@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
-import { createAdmission, createPresence, presenceLimit, recordStart, DEDUPE_MS } from './liveStatsLogic.js'
+import { cleanupExpired, createAdmission, createPresence, presenceLimit, recordStart, DEDUPE_MS } from './liveStatsLogic.js'
 import { guardFailure, handleApi, jsonResponse } from './liveStatsHttp.js'
 import { LIVE_STATS_TIMING } from '../src/config/liveStatsTiming.js'
 
@@ -51,20 +51,35 @@ export class LiveStats extends DurableObject {
         const status = this.admission.accept(previous === null, expired)
         if (status !== 200) return jsonResponse({ error: status === 503 ? 'unavailable' : 'Rate limited' }, status)
         this.presence.beat(hash)
+        await this.scheduleCleanup()
         if (path === '/api/hb') return jsonResponse({ ok: true })
       }
-      recordStart(this.storage, this.sql, hash, now)
-      if (await this.storage.getAlarm() === null) await this.storage.setAlarm(now + DEDUPE_MS + 1000)
+      recordStart(this.storage, this.sql, hash, now, count => this.admission.accountDeletes(count))
+      await this.scheduleCleanup()
     }
     return jsonResponse({ ok: true })
     })
   }
+  async scheduleCleanup() {
+    const p = this.sql.exec('SELECT MIN(last_seen) AS oldest FROM presence').one().oldest
+    const s = this.sql.exec('SELECT MIN(created) AS oldest FROM starts').one().oldest
+    const deadlines = []
+    if (p !== null) deadlines.push(p + LIVE_STATS_TIMING.retentionMs)
+    if (s !== null) deadlines.push(s + DEDUPE_MS)
+    if (!deadlines.length) return
+    const next = Math.min(...deadlines), existing = await this.storage.getAlarm()
+    if (existing === null || next < existing) await this.storage.setAlarm(next)
+  }
   async alarm() {
     return guardFailure('DO_ALARM', async () => {
-    const now = Date.now()
-    this.sql.exec('DELETE FROM starts WHERE created <= ?', now - DEDUPE_MS)
-    const next = this.sql.exec('SELECT MIN(created) AS oldest FROM starts').one().oldest
-    if (next !== null) await this.storage.setAlarm(next + DEDUPE_MS + 1000)
+      const sql = this.sql
+      const next = cleanupExpired({
+        deletePresenceBefore: cutoff => this.admission.accountDeletes(sql.exec('DELETE FROM presence WHERE last_seen <= ?', cutoff).rowsWritten),
+        deleteStartsBefore: cutoff => this.admission.accountDeletes(sql.exec('DELETE FROM starts WHERE created <= ?', cutoff).rowsWritten),
+        oldestPresence: () => sql.exec('SELECT MIN(last_seen) AS oldest FROM presence').one().oldest,
+        oldestStart: () => sql.exec('SELECT MIN(created) AS oldest FROM starts').one().oldest,
+      }, Date.now())
+      if (next !== null) await this.storage.setAlarm(next)
     })
   }
 }
