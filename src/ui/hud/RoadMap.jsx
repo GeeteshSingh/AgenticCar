@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { shouldIgnoreHotkey } from '@/game/input/keyPolicy'
 import { ROAD_POSITIONS, ROAD_END, mapPlayer, mapPoint } from '@/game/world/roadGrid'
 import { FREE_ROAM_PLACES } from '@/game/world/freeRoamMotion'
 
@@ -6,7 +7,7 @@ export function RoadMap({ onClose }) {
   const [player, setPlayer] = useState(() => ({ ...mapPlayer }))
   useEffect(() => {
     const timer = setInterval(() => setPlayer({ ...mapPlayer }), 150)
-    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); onClose() } }
+    const key = e => { if (e.key === 'Escape' && !shouldIgnoreHotkey(e)) { e.preventDefault(); e.stopImmediatePropagation(); onClose() } }
     window.addEventListener('keydown', key, true)
     return () => { clearInterval(timer); window.removeEventListener('keydown', key, true) }
   }, [onClose])

@@ -1,3 +1,4 @@
+import { shouldIgnoreHotkey } from '@/game/input/keyPolicy'
 import { PLAYER_VEHICLES } from '@/game/config/playerVehicles'
 import { INDIAN_ROUTES } from '@/game/config/environmentConfig'
 import { useEffect, useState } from 'react'
@@ -15,7 +16,7 @@ export function SettingsPanel() {
   function toggle() { if (open) close(); else { useGameStore.getState().pause(); setOpen(true) } }
   return <div className={`fixed right-4 top-4 z-40 ${['playing', 'paused'].includes(phase) ? 'settings-driving' : ''}`}>
     <button className="utility-button" onClick={toggle} aria-expanded={open}>Settings</button>
-    {open && <section onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape')close()}} className="utility-panel" aria-label="Driving settings">
+    {open && <section onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape' && !shouldIgnoreHotkey(e))close()}} className="utility-panel" aria-label="Driving settings">
       <div className="flex justify-between items-center"><h2 className="text-xl font-semibold">Your drive</h2><button onClick={close} aria-label="Close settings">✕</button></div>
       {settings.audioError && <p role="status">{settings.audioError}</p>}
       {settings.persistenceError && <p role="status">{settings.persistenceError}</p>}

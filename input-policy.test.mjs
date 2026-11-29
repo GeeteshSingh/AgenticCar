@@ -12,3 +12,8 @@ for (const code of ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW
 for (const code of ['Tab','F5','F11']) assert.equal(shouldPreventGameKey(event(code), true), false)
 for (const modifier of ['ctrlKey','metaKey','altKey','isComposing']) assert.equal(shouldPreventGameKey({...event('KeyR'), [modifier]:true}, true), false)
 console.log('Game keyboard policy and browser shortcuts passed')
+const { shouldIgnoreHotkey } = await import('./src/game/input/keyPolicy.js')
+for (const [code, modifier] of [['KeyM','metaKey'], ['KeyR','ctrlKey'], ['Digit1','altKey']]) assert.equal(shouldIgnoreHotkey({...event(code), [modifier]:true}), true)
+const search = { closest: selector => selector.includes('input') ? {} : null }
+for (const code of ['KeyM','KeyR','KeyP','KeyH','KeyC','Digit1','Escape']) assert.equal(shouldIgnoreHotkey({...event(code), target:search}), true, code)
+assert.equal(shouldIgnoreHotkey({...event('KeyM'), target:{closest:() => null}}), false)

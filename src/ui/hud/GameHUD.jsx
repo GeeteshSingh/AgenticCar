@@ -4,6 +4,7 @@ const MarketPanel = lazy(() => import('@/ui/shop/MarketPanel').then(module => ({
 import { requestHorn, requestAudioStart } from '@/game/audio/drivingMix'
 import { useCallback, useEffect, useState } from 'react'
 import { RoadMap } from './RoadMap'
+import { shouldIgnoreHotkey } from '@/game/input/keyPolicy'
 import { PLAYER_VEHICLES, playerVehicle } from '@/game/config/playerVehicles'
 import { routeName } from '@/game/config/environmentConfig'
 import { useGameStore } from '@/stores/useGameStore'
@@ -30,7 +31,7 @@ export function GameHUD() {
   const closeMap = useCallback(() => setMapOpen(false), [])
   useEffect(() => {
     const key = e => {
-      if (e.code !== 'KeyM' || e.repeat || e.target instanceof HTMLElement && e.target.closest('input,select,textarea,[contenteditable=true]')) return
+      if (e.code !== 'KeyM' || e.repeat || shouldIgnoreHotkey(e)) return
       if (useSettingsStore.getState().environment === 'thar_test') setMapOpen(open => !open)
     }
     window.addEventListener('keydown', key)
