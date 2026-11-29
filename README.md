@@ -47,6 +47,8 @@ The Playlist tab imports a local `.m3u` or `.m3u8` audio station list (up to 512
 
 ## Architecture and verification
 
+The current Oxlint baseline is 43 warnings after the upgrade on main; the earlier baseline was 4. Lint completes successfully despite these existing warnings.
+
 React 19/Vite/JavaScript, React Three Fiber/Three.js and Zustand. `src/app` owns routing; `src/game` owns ref-based simulation, deterministic world pools and audio adapters; `src/ui` owns menus/instruments/settings/radio. The radio player is mounted outside game sessions so gameplay changes do not create duplicate audio.
 
 See [Architecture](docs/ARCHITECTURE.md), [Testing](docs/TESTING.md), [Project status](docs/PROJECT_STATUS.md) and [Known issues](docs/KNOWN_ISSUES.md). The integrated product remains in acceptance testing: automated tests/build pass, actual MP3 radio playback was observed, and final browser/long-session checks remain outstanding. No screenshots are fabricated or bundled.
@@ -63,6 +65,26 @@ For Cloudflare Pages, set the build command to `npm run build`, the output direc
 
 ### Checking Content Security Policy reports
 
+The optional same-origin live counter uses `/api/hb`, `/api/start`, and `/api/stats`; test those endpoints alongside the game when reviewing the deployed CSP. Local Vite without a Worker hides the counter. To run the Worker locally after `npm run build`, use `npx wrangler dev` and open the local URL it prints; this uses local Durable Object storage.
+
+For a preview check, open two separate browsers, start a drive in each, and confirm the counts change. Check that the menu hides the counter when the API is unavailable, verify the display thresholds and phone layout, and test the Cloudflare preview before merging. The online count includes menu visitors; the start count represents distinct tab sessions rather than every run.
+
 The Cloudflare deployment applies `public/_headers`; `npm run preview` does not reproduce those hosting headers. On the deployed site, open Chrome DevTools → Console, reload, then test each route, WebAssembly physics, radio search and playback, station artwork, fonts, and the free-roam shop. Look for `Content Security Policy` report-only messages and record the blocked URL and directive. Test any supported third-party streams before tightening the policy.
 
 Only after investigation and browser testing show that legitimate resources work, change `Content-Security-Policy-Report-Only:` to `Content-Security-Policy:` in `public/_headers`, deploy, and repeat the checks. Report-only messages do not block resources; enforcement does.
+
+### Live counter switch and removal
+
+The counter is enabled by default. In Cloudflare Workers & Pages, open the WayFound Worker, choose Settings → Variables and Secrets, and set `LIVE_STATS_ENABLED` to the text `false` for the relevant environment. Apply the configuration change in Cloudflare; whether the dashboard creates a new Worker version or requires deployment depends on Cloudflare's current workflow. The game hides the counter on a 404. Set it to `true` or remove it to re-enable. Check production and preview settings separately.
+
+To remove the Durable Object permanently in a future deployment, first remove the API code and both `LIVE_STATS` bindings, then append a new migration such as `{ "tag": "v2", "deleted_classes": ["LiveStats"] }` to `migrations`. Deleting the class deletes its stored data; verify Cloudflare's migration instructions and retain the existing migration history before deploying.
+
+### Distribution asset check
+
+Run `npm run check:dist` after building. Only `logo.svg` and `og.png` are permitted under `dist/brand`; review any unexpected files in `public/brand` and move files you do not intend to publish outside `public/` before building again. Keep originals and obtain permission before moving someone else's uploads. The check also limits the main JavaScript bundle to 375 kB gzip.
+
+Presence uses one SQLite row per hashed session, updated about once per 60 seconds while visible; sessions count as online for 150 seconds. Rows are scheduled for deletion 7 minutes 30 seconds after the last heartbeat; alarm execution can be delayed by the hosting platform or failures. At a constant 60-second heartbeat, one visible session makes approximately 1,440 presence upserts per day; one per-minute purge can add up to 1,440 metadata writes and 1,440 DELETE statements per day, plus writes for deleted rows, starts, indexes and other storage operations. Ignoring index, deletion and start costs, 100,000 minus 1,440 metadata writes leaves 98,560 row writes, or at most 68 continuously visible sessions (68 × 1,440 = 97,920); in practice the index and other writes lower that estimate. DELETE statements bill rows actually deleted, not a fixed row per statement. A 100,000-row-write allowance is therefore not a guaranteed capacity: actual billed row writes, index maintenance, limits and concurrent sessions must be checked against Cloudflare's current pricing and usage.
+
+See [Cloudflare Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) for current limits and billing.
+
+Live counter abuse limits admit at most 30 new sessions and 120 heartbeats per minute, with at most 2,000 presence rows and a 40,000 daily conservative write-unit budget: four units per accepted heartbeat or start and three per purged row (a new session starting directly reserves eight). The budget resets at UTC midnight. Additional SQLite writes, indexes, start records and alarms consume Cloudflare quota too; these limits leave margin rather than guaranteeing the free tier. Clients back off for five minutes on 429 or 503. Counts remain approximate: abuse can inflate them within these limits, so they are not audited traffic.
