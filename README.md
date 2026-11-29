@@ -47,6 +47,8 @@ The Playlist tab imports a local `.m3u` or `.m3u8` audio station list (up to 512
 
 ## Architecture and verification
 
+The current Oxlint baseline is 43 warnings after the upgrade on main; the earlier baseline was 4. Lint completes successfully despite these existing warnings.
+
 React 19/Vite/JavaScript, React Three Fiber/Three.js and Zustand. `src/app` owns routing; `src/game` owns ref-based simulation, deterministic world pools and audio adapters; `src/ui` owns menus/instruments/settings/radio. The radio player is mounted outside game sessions so gameplay changes do not create duplicate audio.
 
 See [Architecture](docs/ARCHITECTURE.md), [Testing](docs/TESTING.md), [Project status](docs/PROJECT_STATUS.md) and [Known issues](docs/KNOWN_ISSUES.md). The integrated product remains in acceptance testing: automated tests/build pass, actual MP3 radio playback was observed, and final browser/long-session checks remain outstanding. No screenshots are fabricated or bundled.
