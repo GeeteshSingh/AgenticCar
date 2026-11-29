@@ -27,3 +27,9 @@ test('only hashed assets receive immutable caching', () => {
   assert.match(headers, /^\/assets\/\*\s*\n\s+Cache-Control: public, max-age=31536000, immutable\s*$/m)
   assert.doesNotMatch(headers.split('/assets/*')[0], /Cache-Control:/)
 })
+
+test('security contact file includes a clearly marked placeholder and expiry', () => {
+  const security = readFileSync('public/.well-known/security.txt', 'utf8')
+  assert.match(security, /Contact: mailto:EDIT-ME@example\.com/)
+  assert.match(security, /Expires: 2027-11-29T00:00:00\.000Z/)
+})
