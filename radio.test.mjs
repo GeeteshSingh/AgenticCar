@@ -142,3 +142,13 @@ test('failed station logos remain suppressed for the session', async () => {
   assert.equal(logoAvailable('https://radio.example/logo.png'), false)
   assert.equal(logoAvailable('https://other.example/logo.png'), true)
 })
+
+test('failed logos remain suppressed after a page reload within the tab session', async () => {
+  const data = new Map()
+  globalThis.sessionStorage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) }
+  const first = await import('./src/ui/radio/logoState.js?first')
+  first.rememberFailedLogo('https://broken.example/logo')
+  const reloaded = await import('./src/ui/radio/logoState.js?reload')
+  assert.equal(reloaded.logoAvailable('https://broken.example/logo'), false)
+  delete globalThis.sessionStorage
+})
