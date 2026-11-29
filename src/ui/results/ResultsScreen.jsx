@@ -56,7 +56,7 @@ export function ResultsScreen() {
         </div>
         <div className="results-actions">
           <Button autoFocus onClick={() => startRun(mode || 'endless')}>Drive again</Button>
-          <Button variant="outline" onClick={returnToMenu}>Change route</Button><Button variant="outline" onClick={async () => { const result = await shareDrive(navigator, window.location.origin, brand.tagline); setShareStatus(result === 'copied' ? 'Link copied' : result === 'unavailable' ? 'Sharing unavailable' : '') }}>Share</Button>{shareStatus && <span role="status">{shareStatus}</span>
+          <Button variant="outline" onClick={returnToMenu}>Change route</Button><Button variant="outline" onClick={async () => { const result = await shareDrive(navigator, window.location.origin, brand.tagline); setShareStatus(result === 'copied' ? 'Link copied' : result === 'unavailable' ? 'Sharing unavailable' : '') }}>Share</Button>{shareStatus && <span role="status">{shareStatus}</span>}
         </div>
       </header>
       <dl className="results-metrics">{metrics.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
