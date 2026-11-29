@@ -43,3 +43,9 @@ test('billboard and fictional product data is valid and unique', () => {
 test.skip('every vehicle has a dedicated sound profile', () => {
   for (const v of PLAYER_VEHICLES) assert.ok(SOUND_PROFILES[v.type], `${v.type} has no dedicated sound profile`)
 })
+
+test('feedback link is hidden until a URL is configured', async () => {
+  const { feedbackUrl } = await import('./src/config/feedback.js')
+  assert.equal(feedbackUrl(''), null)
+  assert.equal(feedbackUrl('https://example.com/feedback'), 'https://example.com/feedback')
+})

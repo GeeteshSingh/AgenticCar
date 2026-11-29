@@ -24,8 +24,10 @@ export async function sendCounter(path, id) {
 }
 
 // Shared across effect mounts, including React Strict Mode remounts.
-export function createHeartbeatScheduler({ send, visible, now, setTimer, clearTimer, subscribe }) {
-  let users = 0, last = -Infinity, timer, unlisten, backoffUntil = 0
+export function createHeartbeatScheduler({ send, visible, now, setTimer, clearTimer, subscribe, readLast = () => null, writeLast = () => {} }) {
+  let saved = null
+  try { saved = readLast() } catch { /* Storage may be disabled. */ }
+  let users = 0, last = Number.isFinite(saved) && saved <= now() ? saved : -Infinity, timer, unlisten, backoffUntil = 0
   const schedule = () => {
     clearTimer(timer)
     if (!users) return
@@ -34,6 +36,7 @@ export function createHeartbeatScheduler({ send, visible, now, setTimer, clearTi
   const tick = (event) => {
     if (visible() && now() >= backoffUntil && now() - last >= (event ? 25000 : LIVE_STATS.heartbeatMs)) {
       last = now()
+      try { writeLast(last) } catch { /* Storage may be disabled. */ }
       void Promise.resolve(send()).then(status => { if (status === 429 || status === 503) { backoffUntil = now() + LIVE_STATS.backoffMs; schedule() } })
     }
     if (users) {
@@ -51,6 +54,8 @@ export function createHeartbeatScheduler({ send, visible, now, setTimer, clearTi
 
 export const mountHeartbeat = createHeartbeatScheduler({
   send: () => sendCounter('/api/hb', sessionId()),
+  readLast: () => { const value = sessionStorage.getItem('wayfound-heartbeat-at'); return value === null ? null : Number(value) },
+  writeLast: value => sessionStorage.setItem('wayfound-heartbeat-at', String(value)),
   visible: () => !document.hidden,
   now: () => Date.now(),
   setTimer: (fn, delay) => setTimeout(fn, delay),

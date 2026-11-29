@@ -190,3 +190,8 @@ sharedClock = 300000; assert.equal(sharedBackoff.blocked(), false)
 presenceClock = 900000
 assert.equal(presence.beat('d'.repeat(64), 850000), true)
 assert.equal(rows.get('d'.repeat(64)), 850000)
+let storedHeartbeat = 1000, reloadClock = 2000, reloadCalls = 0
+const reloadMount = createHeartbeatScheduler({ send: () => { reloadCalls++ }, visible: () => true, now: () => reloadClock, setTimer: () => 1, clearTimer: () => {}, subscribe: () => () => {}, readLast: () => storedHeartbeat, writeLast: value => { storedHeartbeat = value } })
+const stopReload = reloadMount()
+assert.equal(reloadCalls, 0)
+stopReload()
