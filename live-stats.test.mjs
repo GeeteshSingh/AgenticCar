@@ -145,8 +145,8 @@ admissionState = {minute:1, day:0, newSessions:0, heartbeats:0, writes:40000}
 assert.equal(admission.accept(false), 503)
 admissionClock = 86400000
 assert.equal(admission.accept(false), 200)
-let backoffClock = 0, backoffListener, backoffTimer, backoffAt, backoffSends = 0
-const mountBackoff = createHeartbeatScheduler({ send: async () => { backoffSends++; return 429 }, visible: () => true, now: () => backoffClock, setTimer: (fn, ms) => { backoffTimer = fn; backoffAt = backoffClock + ms; return fn }, clearTimer: () => {}, subscribe: fn => { backoffListener = fn; return () => {} } })
+let backoffClock = 0, backoffListener, backoffAt, backoffSends = 0
+const mountBackoff = createHeartbeatScheduler({ send: async () => { backoffSends++; return 429 }, visible: () => true, now: () => backoffClock, setTimer: (fn, ms) => { backoffAt = backoffClock + ms; return fn }, clearTimer: () => {}, subscribe: fn => { backoffListener = fn; return () => {} } })
 const stopBackoff = mountBackoff(); await Promise.resolve()
 backoffClock = 30000; backoffListener(); assert.equal(backoffSends, 1)
 assert.equal(backoffAt, 300000)
