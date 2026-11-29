@@ -60,7 +60,11 @@ export function RadioPanel() {
     const controller = new AbortController()
     getCountries({ signal: controller.signal }).then(setCountries).catch(err => { if (err.name !== 'AbortError') setNotice('Country list unavailable. Enter a two-letter country code to search.') })
     panelRef.current?.focus()
-    return () => controller.abort()
+    const keepFocus = event => {
+      if (useRadioStore.getState().open && panelRef.current && !panelRef.current.contains(event.target)) panelRef.current.focus()
+    }
+    document.addEventListener('focusin', keepFocus)
+    return () => { controller.abort(); document.removeEventListener('focusin', keepFocus) }
   }, [radio.open])
   const close = () => {
     radio.setOpen(false)
