@@ -19,3 +19,12 @@
 - `c188fd9`: distribution scripts reject `eval(` in any generated JS (stricter than only application code); existing localhost, source-path and brand checks retained.
 - `ea8d88f`: CI production audit; `npm audit --omit=dev --audit-level=high` passed with zero findings. Dependabot major ignores were already present.
 - `npm run test:all`: passed; 46 warnings; main 363,360 bytes gzip. Next: Phase 3 flow and UI.
+
+## Phase 3 — implemented; browser acceptance pending
+- `2fbfba2`: first-run hint on menu, pointer-specific copy and guarded storage.
+- `24b0780`: pause settings action and touch confirmation. Initial direct lifecycle command lacked the alias loader; corrected command passed.
+- `be529ec`, `2116354`: results route/share actions; the first phase check found a missing JSX brace, fixed on the first retry. Clipboard fallback tested.
+- `7c7fa12`: radio lazy-chunk loading/retry state; optional live-stats fallback remains silent by design.
+- `39cbbcc`: textarea focus and global reduced-motion safeguards. Existing radio states, respawn and map controls retained.
+- `npm run test:all` passed after the JSX fix: 46 lint warnings; main 363,833 bytes gzip. Contrast, actual flip recovery, layout and browser behavior remain unverified until Phase 4.
+- Next: Phase 4 browser and CLI tests.
