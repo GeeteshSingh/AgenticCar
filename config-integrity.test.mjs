@@ -49,3 +49,11 @@ test('feedback link is hidden until a URL is configured', async () => {
   assert.equal(feedbackUrl(''), null)
   assert.equal(feedbackUrl('https://example.com/feedback'), 'https://example.com/feedback')
 })
+
+
+test('drive hint appears until dismissed, including unavailable storage', async () => {
+  const { shouldShowDriveHint, dismissDriveHint } = await import('./src/ui/menus/firstRunHint.js')
+  const values = new Map(), storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key,value)}
+  assert.equal(shouldShowDriveHint(storage), true); dismissDriveHint(storage); assert.equal(shouldShowDriveHint(storage), false)
+  assert.equal(shouldShowDriveHint({getItem(){ throw new Error('blocked') }}), true)
+})

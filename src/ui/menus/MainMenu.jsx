@@ -1,4 +1,5 @@
 import { brand } from '@/config/brand'
+import { shouldShowDriveHint, dismissDriveHint } from './firstRunHint'
 import { FEEDBACK_URL, feedbackUrl } from '@/config/feedback'
 import { INDIAN_ROUTES } from '@/game/config/environmentConfig'
 import { lazy, Suspense, useState } from 'react'
@@ -25,9 +26,11 @@ export function MainMenu() {
   const quality = useSettingsStore(s => s.quality)
   const environment = useSettingsStore(s => s.environment)
   const setSetting = useSettingsStore(s => s.setSetting)
+  const [hint, setHint] = useState(() => { try { return shouldShowDriveHint(localStorage) } catch { return true } })
   const [mode, setMode] = useState('relaxed')
   const [about, setAbout] = useState(false)
   return <main className="drive-menu">
+    {hint && <div className="drive-hint-overlay" role="dialog" aria-label="How to drive"><div><strong>How to drive</strong><p>{window.matchMedia?.('(any-pointer: coarse)').matches ? 'Use the on-screen controls to steer, accelerate and brake.' : 'Use WASD or the arrow keys to drive. Press Escape to pause.'}</p><button onClick={() => { try { dismissDriveHint(localStorage) } catch { /* Continue without saved state. */ } setHint(false) }}>Got it</button></div></div>}
     <div className="drive-menu-scene" aria-hidden="true">
       <Canvas shadows={quality === 'high'} dpr={quality === 'low' ? 1 : [1, 1.5]} camera={{ position: [0, 4, 13], fov: 60 }} gl={{ antialias: true }}>
         <color attach="background" args={['#7db8f0']} /><fog attach="fog" args={['#bcd4ec', 230, 680]} /><MenuBackdrop />
