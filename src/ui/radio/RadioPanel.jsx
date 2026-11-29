@@ -5,6 +5,7 @@ import { useGameStore } from '../../stores/useGameStore'
 import { getCountries, recordStationClick, searchStations } from '../../game/audio/catalog'
 import { createRadioPlayer } from '../../game/audio/player'
 import { MAX_PLAYLIST_BYTES, parsePlaylist } from '../../game/audio/playlist'
+import { shouldIgnoreHotkey } from '@/game/input/keyPolicy'
 import './radio.css'
 
 const countryNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['en'], { type: 'region' }) : null
@@ -30,8 +31,7 @@ export function RadioPanel() {
   }, [])
   useEffect(() => {
     const onKeyDown = event => {
-      if (event.code !== 'KeyP' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
-      if (event.target instanceof HTMLElement && event.target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])')) return
+      if (event.code !== 'KeyP' || event.repeat || shouldIgnoreHotkey(event)) return
       const { selected, status, remember } = useRadioStore.getState()
       if (!selected || !playerRef.current) return
       event.preventDefault()
@@ -117,7 +117,7 @@ export function RadioPanel() {
   return <div className={`radio-root ${['playing', 'paused'].includes(phase) ? 'radio-root-driving' : ''}`} onKeyDown={event => { if (radio.open) event.stopPropagation() }} onKeyUp={event => { if (radio.open) event.stopPropagation() }}>
     <button ref={toggleRef} className="radio-toggle" onClick={() => radio.open ? close() : radio.setOpen(true)} aria-expanded={radio.open} aria-controls="radio-panel" aria-label="Radio">♫ <span className="radio-toggle-label">{radio.status === 'playing' ? radio.selected?.name : 'Radio'} <span className="radio-state">{radio.status === 'loading' ? 'Connecting…' : ''}</span></span></button>
     {radio.open && <section id="radio-panel" ref={panelRef} tabIndex={-1} aria-label="Internet radio" className="radio-panel" onKeyDown={event => {
-      if (event.key === 'Escape') { event.stopPropagation(); close() }
+      if (event.key === 'Escape' && !shouldIgnoreHotkey(event)) { event.stopPropagation(); close() }
       event.stopPropagation()
     }} onKeyUp={event => event.stopPropagation()}>
       <header><div><small>ON THE ROAD</small><h2>Radio</h2></div><button onClick={close} aria-label="Close radio">×</button></header>

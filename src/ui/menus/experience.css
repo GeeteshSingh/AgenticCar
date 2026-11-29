@@ -264,10 +264,6 @@
   user-select:none}
 .drive-touch button:active {
   background:#416472}
-@media(pointer:coarse) {
-  .drive-touch {
-  display:flex}
-}
 @media(max-width:640px) {
   .drive-menu-content {
   padding:22px 22px 24px}
@@ -343,8 +339,27 @@
 .drive-hud-actions { display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
 .drive-hud-mobile-toggle { display:none; }
 .objective-pill { display:none; }
+/* Keep the visible counter clear of the route controls at each width. */
+@media (min-width:641px) { .live-stats-slot:not(:empty) { margin:2px 0 12px; } }
 .live-stats-slot { min-height:28px; }
+@media (max-width:640px) { .live-stats-slot:not(:empty) { margin-bottom:8px; } }
 .live-stats-pill { display:inline-block; padding:4px 10px; border:1px solid #69877a; border-radius:999px; background:#10241ddd; color:#d7e8d9; font-size:12px; }
+.click-to-play { position:absolute; z-index:25; top:72px; right:16px; padding:10px 14px; background:#10242ee8; color:white; border:1px solid #607580; border-radius:8px; }
+.fullscreen-action { pointer-events:auto; position:absolute; top:130px; right:16px; min-height:44px; padding:8px; border:1px solid #607580; border-radius:8px; background:#10242ee8; color:white; }
+.quality-suggestion { position:absolute; z-index:30; bottom:100px; right:16px; width:min(280px,80vw); padding:12px; border-radius:8px; background:#10242ef2; color:white; }
+@media (any-pointer:coarse) and (not (any-pointer:fine)), (max-width:640px) { .fullscreen-action { top:auto; bottom:70px; right:8px; } }
+@media (any-pointer:coarse) and (not (any-pointer:fine)) { .click-to-play { display:none; } }
+.road-map-overlay { position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:#0009; pointer-events:auto; }
+.road-map-panel { width:min(600px,95vw); max-height:90dvh; overflow:auto; padding:16px; background:#10241d; color:white; border:1px solid #668679; border-radius:16px; }
+.road-map-panel header { display:flex; align-items:center; justify-content:space-between; }
+.road-map-panel button { min-width:44px; min-height:44px; }
+.road-map-panel svg { width:100%; height:auto; }
+@media (max-width:640px) { .road-map-overlay { align-items:end; } .road-map-panel { width:100%; max-height:80dvh; border-radius:16px 16px 0 0; padding-bottom:max(16px,env(safe-area-inset-bottom)); } }
+.respawn-action, .respawn-hint { pointer-events:auto; position:absolute; left:16px; bottom:82px; background:#10242ee8; color:white; border:1px solid #607580; border-radius:8px; min-height:44px; padding:8px 12px; }
+.respawn-hint { bottom:132px; }
+.respawn-fade { position:fixed; inset:0; background:#071018; pointer-events:none; animation:respawn-fade .45s ease-out forwards; }
+@keyframes respawn-fade { from { opacity:.7 } to { opacity:0 } }
+@media (prefers-reduced-motion:reduce) { .respawn-fade { animation:none; display:none; } }
 @media (prefers-reduced-motion:reduce) { .objective-card * { transition:none!important; } }
 .drive-hud-menu-route, .drive-hud-mobile-settings { display:none; }
 @media (max-width:640px) {
@@ -365,7 +380,7 @@
   .vehicle-shortcuts { top:105px; right:12px; }
 }
 
-@media (pointer:coarse), (max-width:640px) {
+@media (any-pointer:coarse) and (not (any-pointer:fine)), (max-width:640px) {
   .drive-hud { padding:0; }
   .drive-hud-context { position:absolute; top:max(8px,env(safe-area-inset-top)); left:max(8px,env(safe-area-inset-left)); padding:0; background:transparent; border:0; }
   .drive-hud-route, .keyboard-hint { display:none; }
@@ -388,7 +403,9 @@
   .objective-pill { display:block; width:100%; min-height:44px; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
   .objective-card.is-collapsed { padding:0 10px; }
   .objective-card.is-collapsed .objective-details { display:none; }
-  .drive-touch { display:flex; left:max(8px,env(safe-area-inset-left)); right:max(8px,env(safe-area-inset-right)); bottom:max(8px,env(safe-area-inset-bottom)); }
+  .drive-touch { left:max(8px,env(safe-area-inset-left)); right:max(8px,env(safe-area-inset-right)); bottom:max(8px,env(safe-area-inset-bottom)); }
   .drive-touch button { width:48px; height:48px; background:rgba(10,24,34,.68); }
   .settings-driving > .utility-button { display:none; }
 }
+.drive-touch.is-requested { display:flex; }
+@media (any-pointer:fine) { .keyboard-hint { display:inline; } }
