@@ -1,4 +1,5 @@
 import { brand } from '@/config/brand'
+import { FEEDBACK_URL, feedbackUrl } from '@/config/feedback'
 import { INDIAN_ROUTES } from '@/game/config/environmentConfig'
 import { lazy, Suspense, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
