@@ -21,3 +21,9 @@ test('source avoids dangerous HTML injection primitives and external scripts', (
   }
   assert.doesNotMatch(readFileSync('index.html', 'utf8'), /<script\b[^>]*\bsrc\s*=\s*["'](?:https?:)?\/\//i)
 })
+
+test('only hashed assets receive immutable caching', () => {
+  const headers = readFileSync('public/_headers', 'utf8')
+  assert.match(headers, /^\/assets\/\*\s*\n\s+Cache-Control: public, max-age=31536000, immutable\s*$/m)
+  assert.doesNotMatch(headers.split('/assets/*')[0], /Cache-Control:/)
+})
