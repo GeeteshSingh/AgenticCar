@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react'
 const MarketPanel = lazy(() => import('@/ui/shop/MarketPanel').then(module => ({ default: module.MarketPanel })))
 import { requestHorn, requestAudioStart } from '@/game/audio/drivingMix'
 import { useCallback, useEffect, useState } from 'react'
-import { RoadMap } from './RoadMap'
+const RoadMap = lazy(() => import('./RoadMap').then(module => ({ default: module.RoadMap })))
 import { shouldIgnoreHotkey } from '@/game/input/keyPolicy'
 import { PLAYER_VEHICLES, playerVehicle } from '@/game/config/playerVehicles'
 import { routeName } from '@/game/config/environmentConfig'
@@ -42,7 +42,7 @@ export function GameHUD() {
   const relaxed = mode === 'relaxed' || environment === 'thar_test'
   return <div className="drive-hud" aria-label="Driving instruments">
     <button className="fullscreen-action" onClick={fullscreen} aria-label="Toggle fullscreen">Fullscreen</button>
-    {mapOpen && environment === 'thar_test' && <RoadMap onClose={closeMap} />}
+    {mapOpen && environment === 'thar_test' && <ChunkBoundary onClose={closeMap}><Suspense fallback={null}><RoadMap onClose={closeMap} /></Suspense></ChunkBoundary>}
     {fade > 0 && !useSettingsStore.getState().reduceEffects && <div key={fade} className="respawn-fade" aria-hidden="true" />}
     {stuck && <button className="respawn-hint" onClick={() => window.dispatchEvent(new Event('wayfound-respawn'))}>Stuck? Respawn</button>}
     <div className="drive-hud-context"><span className="drive-hud-route">{routeName(environment)}</span><button className="drive-hud-mobile-toggle" aria-expanded={controlsOpen} onClick={() => setControlsOpen(!controlsOpen)}>Controls</button><div className={`drive-hud-actions ${controlsOpen ? 'is-open' : ''}`}><span className="drive-hud-menu-route">{routeName(environment)}</span><span>{playerVehicle(vehicle).name}<span className="keyboard-hint"> · 1–9</span></span><button className="drive-hud-pause" onClick={() => {useGameStore.getState().toggleCameraMode(); useSettingsStore.getState().setSetting('camera', useGameStore.getState().cameraMode)}}>View: {camera}<span className="keyboard-hint"> · C</span></button><button className="drive-hud-pause" aria-expanded={shortcuts} onClick={() => setShortcuts(!shortcuts)}>Vehicles<span className="keyboard-hint"> · 1–9</span></button><button className="drive-hud-pause" onClick={requestHorn}>Horn<span className="keyboard-hint"> · H</span></button><button className="drive-hud-pause" onClick={() => {useSettingsStore.getState().setSetting('engineVolume', .5); requestAudioStart()}}>Enable sound</button><button className="drive-hud-pause" onClick={() => window.dispatchEvent(new Event('wayfound-respawn'))}>Respawn <span className="keyboard-hint">· R</span></button><button className="drive-hud-pause" onClick={() => { if (!window.matchMedia?.("(pointer: coarse)").matches || window.confirm("Restart this drive?")) useGameStore.getState().startRun(mode) }}>Restart</button>{environment === "thar_test" && <button className="drive-hud-pause" onClick={() => {setMapOpen(true); setControlsOpen(false)}}>Map <span className="keyboard-hint">· M</span></button>}<button className="drive-hud-pause mobile-pause" onClick={pause}>Pause</button><button className="drive-hud-mobile-settings" onClick={() => {setControlsOpen(false); window.dispatchEvent(new Event('wayfound-open-settings'))}}>Settings</button></div></div>

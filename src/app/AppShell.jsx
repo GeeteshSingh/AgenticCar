@@ -1,5 +1,7 @@
 import { DrivingAudio } from '@/game/audio/DrivingAudio'
-import { RadioPanel } from '@/ui/radio/RadioPanel'
+import { lazy, Suspense } from 'react'
+import { ChunkBoundary } from '@/ui/common/ChunkBoundary'
+const RadioPanel = lazy(() => import('@/ui/radio/RadioPanel').then(module => ({ default: module.RadioPanel })))
 import { SettingsPanel } from '@/ui/settings/SettingsPanel'
 import { GameRouter } from '@/app/GameRouter'
 
@@ -11,7 +13,7 @@ export function AppShell() {
     <div className="h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
       <GameRouter />
       <SettingsPanel />
-      <RadioPanel />
+      <ChunkBoundary fallback={null}><Suspense fallback={null}><RadioPanel /></Suspense></ChunkBoundary>
       <DrivingAudio />
     </div>
   )
