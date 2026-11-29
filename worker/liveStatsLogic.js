@@ -25,8 +25,8 @@ export function createAdmission(store, now = Date.now) {
 // The adapter receives only SHA-256 hashes; callers supply a clock for deterministic tests.
 export function createPresence(store, now = Date.now) {
   return {
-    beat(hash) {
-      const time = now(), previous = store.get(hash)
+    beat(hash, time = now()) {
+      const previous = store.get(hash)
       if (previous !== null && time - previous < LIVE_STATS_TIMING.minHeartbeatMs) return false
       store.put(hash, time)
       const lastPurge = store.lastPurge()

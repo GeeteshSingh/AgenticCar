@@ -51,7 +51,7 @@ export class LiveStats extends DurableObject {
         const expired = due ? this.sql.exec('SELECT COUNT(*) AS n FROM presence WHERE last_seen <= ?', now - LIVE_STATS_TIMING.retentionMs).one().n : 0
         const status = this.admission.accept(previous === null, expired, path === '/api/start' ? 8 : 4)
         if (status !== 200) return jsonResponse({ error: status === 503 ? 'unavailable' : 'Rate limited' }, status)
-        this.presence.beat(hash)
+        this.presence.beat(hash, now)
         await this.scheduleCleanup()
         if (path === '/api/hb') return jsonResponse({ ok: true })
       } else {

@@ -187,3 +187,6 @@ sharedBackoff.observe(503)
 assert.equal(sharedBackoff.blocked(), true)
 sharedClock = 299999; assert.equal(sharedBackoff.blocked(), true)
 sharedClock = 300000; assert.equal(sharedBackoff.blocked(), false)
+presenceClock = 900000
+assert.equal(presence.beat('d'.repeat(64), 850000), true)
+assert.equal(rows.get('d'.repeat(64)), 850000)
