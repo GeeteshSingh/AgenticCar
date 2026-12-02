@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { brand } from '@/config/brand'
+import { FEEDBACK_URL, feedbackUrl } from '@/config/feedback'
 import { shareDrive } from './shareDrive'
 import { Button } from '@/components/ui/button'
 import './results.css'
@@ -29,7 +30,7 @@ export function ResultsScreen() {
     const node = dialog.current
     const trapFocus = event => {
       if (event.key !== 'Tab') return
-      const buttons = [...node.querySelectorAll('button')]
+      const buttons = [...node.querySelectorAll('button, a[href]')]
       const first = buttons[0], last = buttons.at(-1)
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
@@ -64,6 +65,7 @@ export function ResultsScreen() {
         <div className="results-finds-heading"><div><h2 id="finds-title">Road Finds</h2><p>Fictional sponsored signs from your drive</p></div><span>{roadFinds.length} {roadFinds.length === 1 ? 'find' : 'finds'}</span></div>
         {roadFinds.length ? <ol>{roadFinds.map(find => <li key={find.id}><span className="results-distance">{(find.distance / 1000).toFixed(2)} km</span><div><strong>{find.name}</strong><p>{find.tagline}</p></div></li>)}</ol> : <p className="results-empty">No signs recorded on this drive.</p>}
       </section>
+      {feedbackUrl(FEEDBACK_URL) && <a href={feedbackUrl(FEEDBACK_URL)} target="_blank" rel="noopener noreferrer">Send feedback</a>}
     </div>
   </div>
 }
