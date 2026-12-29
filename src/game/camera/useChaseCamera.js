@@ -54,7 +54,7 @@ export function createChaseCamera() {
       // Speed-based FOV
       const settings = useSettingsStore.getState()
       const reduced = settings.reduceEffects || reducedMotion?.matches
-      const factor = settings.quality === 'low' || reduced ? 0 : settings.quality === 'high' ? 1 : .65
+      const factor = reduced ? 0 : settings.quality === 'low' ? 0.5 : settings.quality === 'high' ? 1 : .75
       const fovBonus = Math.min(1, Math.abs(target.speed) / VEHICLE.maxSpeed) * MAX_FOV_BONUS * factor
       camera.fov += (BASE_FOV + fovBonus - camera.fov) * Math.min(1, 3 * dt)
       camera.updateProjectionMatrix()

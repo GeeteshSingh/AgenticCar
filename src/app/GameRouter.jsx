@@ -8,6 +8,7 @@ import { PauseMenu } from '@/ui/pause/PauseMenu'
 import { ResultsScreen } from '@/ui/results/ResultsScreen'
 import { TouchControls } from '@/ui/controls/TouchControls'
 import { CollisionFlash } from '@/ui/effects/CollisionFlash'
+import { shouldIgnoreHotkey } from '@/game/input/keyPolicy'
 
 // Drives the transition from loading -> countdown -> playing once inside a
 // session. Phase 1 keeps the loading/countdown lightweight (timed state
@@ -49,6 +50,18 @@ function Session() {
   const [canvasFocused, setCanvasFocused] = useState(false)
   const qualitySuggestion = useGameStore(s => s.qualitySuggestion)
 
+  // Pause remains available while a lazy world is still loading.
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.code !== 'Escape' || event.repeat || shouldIgnoreHotkey(event)) return
+      if (event.target instanceof HTMLElement && event.target.closest('.utility-panel, [data-radio-panel]')) return
+      if (event.target instanceof HTMLCanvasElement) event.preventDefault()
+      useGameStore.getState().togglePause()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   useEffect(() => {
     const pauseOnHide = () => { if (document.hidden) useGameStore.getState().pause() }
     document.addEventListener('visibilitychange', pauseOnHide)
@@ -67,7 +80,7 @@ function Session() {
       <GameCanvas />
       {phase !== GAME_STATES.RESULTS && <CollisionFlash />}
       {phase === GAME_STATES.PLAYING && <TouchControls />}
-      {phase === GAME_STATES.PLAYING && !canvasFocused && <button className="click-to-play" onClick={() => document.querySelector('canvas[aria-label="Driving view"]')?.focus()}>Click to play</button>}
+      {false && phase === GAME_STATES.PLAYING && !canvasFocused && <button className="click-to-play" onClick={() => document.querySelector('canvas[aria-label="Driving view"]')?.focus()}>Click to play</button>}
       {phase === GAME_STATES.PLAYING && qualitySuggestion && <div className="quality-suggestion" role="status">The game may run more smoothly at a lower graphics quality. <button onClick={() => useGameStore.setState({qualitySuggestion:false})}>Dismiss</button></div>}
       {(phase === GAME_STATES.PLAYING || phase === GAME_STATES.PAUSED) && <GameHUD />}
       {phase === GAME_STATES.PAUSED && <PauseMenu />}

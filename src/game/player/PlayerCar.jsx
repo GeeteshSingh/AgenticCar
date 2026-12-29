@@ -1,10 +1,46 @@
 import * as THREE from 'three'
 import { useGameStore } from '@/stores/useGameStore'
-import { useRef } from 'react'
+import { Component, lazy, Suspense, useEffect, useMemo, useRef } from 'react'
+const DesertSUV = lazy(() => import('./DesertSUV').then(module => ({ default: module.DesertSUV })))
 import { useFrame } from '@react-three/fiber'
-import { RoundedBox } from '@react-three/drei'
+import { RoundedBox, useGLTF } from '@react-three/drei'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { playerVehicle } from '@/game/config/playerVehicles'
+
+const PLAYER_GLBS = {
+  1: ['assets/vehicles/traffic/indian-decorated-truck.glb', 3.05],
+  2: ['assets/vehicles/road-racing-bicycle.glb', 1.15],
+  3: ['assets/vehicles/traffic/blue-hatchback-car.glb', 1.48],
+  4: ['assets/vehicles/traffic/classic-indian-sedan-car.glb', 1.48],
+  5: ['assets/vehicles/traffic/auto-rickshaw.glb', 1.80],
+  6: ['assets/vehicles/adventure-touring-motorcycle.glb', 1.35],
+  7: ['assets/vehicles/traffic/indian-state-transport-bus.glb', 3.05],
+  8: ['assets/vehicles/farm-pickup-truck.glb', 1.85],
+  9: ['assets/vehicles/supercar.glb', 1.22],
+}
+
+function PlayerGLB({ url, targetHeight }) {
+  const gltf = useGLTF(url)
+  const obj = useMemo(() => {
+    const root = gltf.scene.clone(true)
+    const box = new THREE.Box3().setFromObject(root)
+    const size = new THREE.Vector3()
+    const center = new THREE.Vector3()
+    box.getSize(size)
+    box.getCenter(center)
+    const s = size.y > 0.01 ? targetHeight / size.y : 1
+    root.scale.setScalar(s)
+    root.position.set(-center.x * s, -box.min.y * s, -center.z * s)
+    root.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true
+        child.receiveShadow = true
+      }
+    })
+    return root
+  }, [gltf, targetHeight])
+  return <primitive object={obj} />
+}
 
 function Box({position, size, color, metalness=.25, ...props}) {
   return <RoundedBox args={size} radius={.06} smoothness={2} position={position} castShadow {...props}><meshStandardMaterial color={color} metalness={metalness} roughness={.35}/></RoundedBox>
@@ -19,14 +55,56 @@ function Wheel({position,radius=.38,thin=false}) {
   useFrame((_,dt)=>{if(ref.current && useGameStore.getState().phase === 'playing')ref.current.rotation.x+=Math.min(dt,.05)*useGameStore.getState().speedKmh/3.6/radius})
   return <group position={position} ref={ref}><mesh rotation={[0,Math.PI/2,0]} castShadow><torusGeometry args={[radius,thin?.035:.105,8,24]}/><meshStandardMaterial color="#161b20" roughness={.85}/></mesh><mesh rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[radius*.7,radius*.7,thin?.025:.17,12]}/><meshStandardMaterial color="#9ba8af" metalness={.8} roughness={.23} wireframe={thin}/></mesh></group>
 }
+function SUVContactShadow() {
+  const texture = useMemo(() => {
+    const size = 64, pixels = new Uint8Array(size * size * 4)
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const distance = Math.hypot((x + .5) / size * 2 - 1, (y + .5) / size * 2 - 1)
+      const index = (y * size + x) * 4
+      pixels[index + 3] = Math.round(255 * Math.pow(Math.max(0, 1 - distance), 1.6))
+    }
+    const result = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat)
+    result.magFilter = result.minFilter = THREE.LinearFilter
+    result.needsUpdate = true
+    return result
+  }, [])
+  useEffect(() => () => texture.dispose(), [texture])
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .025, 0]} renderOrder={1}>
+    <planeGeometry args={[3.4, 5.4]} />
+    <meshBasicMaterial map={texture} transparent opacity={0.55} depthWrite={false} toneMapped={false} />
+  </mesh>
+}
+class VehicleFallback extends Component {
+  constructor(props) { super(props); this.state = { failed: false } }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() { return this.state.failed ? this.props.fallback : this.props.children }
+}
+
 export function PlayerCar({stateRef}) {
   const ref=useRef()
   const index=useSettingsStore(s=>s.vehicle)
   const v=playerVehicle(index), w=v.width,l=v.length,h=v.height
   useFrame(()=>{const s=stateRef.current;if(!ref.current)return;ref.current.position.x=s.lateralX;ref.current.rotation.set(s.bodyPitch-(s.roadPitch||0),s.yaw+(s.roadHeading||0),s.bodyRoll)})
   const two=v.type==='cycle'||v.type==='bike'
+  const fallback = <ProceduralVehicle v={v} w={w} l={l} h={h} two={two} />
+  const glbSpec = PLAYER_GLBS[index]
   return <group ref={ref} key={index}>
-    {two ? <>
+    {index === 0 && <SUVContactShadow />}
+    {index === 0 ? (
+      <VehicleFallback fallback={fallback}><Suspense fallback={fallback}><DesertSUV stateRef={stateRef} /></Suspense></VehicleFallback>
+    ) : glbSpec ? (
+      <VehicleFallback fallback={fallback}>
+        <Suspense fallback={fallback}>
+          <PlayerGLB url={`${import.meta.env.BASE_URL}${glbSpec[0]}`} targetHeight={glbSpec[1]} />
+          {two && <Rider isCycle={v.type === 'cycle'} />}
+        </Suspense>
+      </VehicleFallback>
+    ) : fallback}
+  </group>
+}
+
+function ProceduralVehicle({v, w, l, h, two}) {
+  return <>{two ? <>
       <Wheel position={[0,.4,-l*.34]} radius={.38} thin={v.type==='cycle'}/><Wheel position={[0,.4,l*.34]} radius={.38} thin={v.type==='cycle'}/>
       {[[[0,.4,-l*.34],[0,.55,0]],[[0,.55,0],[0,1,-.3]],[[0,1,-.3],[0,.4,-l*.34]],[[0,.55,0],[0,1,.45]],[[0,1,.45],[0,1,-.3]],[[0,1,.45],[0,.4,l*.34]]].map(([a,b],i)=><Tube key={i} a={a} b={b} color={v.color} r={v.type==='bike'?.08:.035}/>)}
       <Tube a={[-.32,1.15,.45]} b={[.32,1.15,.45]}/><Box size={[.34,.12,.45]} position={[0,1.08,-.3]} color="#252930"/>
@@ -75,7 +153,20 @@ export function PlayerCar({stateRef}) {
       <Box size={[w*.9,.15,.13]} position={[0,.4,l*.52]} color="#5b6570"/>
       <Box size={[.6,.16,.02]} position={[0,.55,-l*.53]} color="#f0eccf"/>
       {[-.2,0,.2].map(x=><Box key={x} size={[.04,.2,.05]} position={[x,.64,l*.52]} color="#202831"/>)}
-    </>}
+    </>}</>
+}
+function Rider({ isCycle }) {
+  const jacket = isCycle ? '#e96c24' : '#314f58'
+  const y = isCycle ? 0.15 : 0.05
+  return <group position={[0, y, -0.05]} aria-label="Rider">
+    <Box size={[0.42, 0.56, 0.25]} position={[0, 1.32, -0.14]} color={jacket} rotation={[-0.32, 0, 0]} />
+    <mesh position={[0, 1.76, -0.02]} castShadow><sphereGeometry args={[0.17, 12, 8]} /><meshStandardMaterial color="#d5a481" roughness={0.8} /></mesh>
+    <mesh position={[0, 1.82, -0.02]} castShadow><sphereGeometry args={[0.19, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55]} /><meshStandardMaterial color={isCycle ? '#e5e7eb' : '#1e293b'} roughness={0.35} /></mesh>
+    {[-1, 1].map((side) => <group key={side}>
+      <Tube a={[side * 0.19, 1.5, -0.08]} b={[side * 0.26, 1.04, 0.36]} r={0.06} color={jacket} />
+      <Tube a={[side * 0.14, 1.08, -0.22]} b={[side * 0.18, 0.56, 0.05]} r={0.07} color="#1e293b" />
+    </group>)}
   </group>
 }
+
 export default PlayerCar

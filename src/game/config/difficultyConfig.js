@@ -10,15 +10,15 @@ export const DIFFICULTY = {
 
   // Traffic tuning interpolated by difficulty t in [0,1]
   traffic: {
-    baseSpawnInterval: 1.6, // seconds between groups at t=0
+    baseSpawnInterval: 1.45, // seconds between groups at t=0
     minSpawnInterval: 0.7, // at t=1
     sameDirectionSpeedMin: 60,
     sameDirectionSpeedMaxT0: 100,
     sameDirectionSpeedMaxT1: 140,
     oncomingSpeedMin: 70,
     oncomingSpeedMax: 150,
-    maxActiveVehiclesT0: 6,
-    maxActiveVehiclesT1: 20,
+    maxActiveVehiclesT0: 7,
+    maxActiveVehiclesT1: 14,
     safeGapMeters: 14,
   },
 

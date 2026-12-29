@@ -67,9 +67,7 @@ export function FreeRoamWorld() {
     return () => window.removeEventListener('wayfound-respawn', respawn)
   }, [])
   useFrame(({camera}, dt) => {
-    for (const action of consumeEdgeActions()) {
-      if (action === 'togglePause') useGameStore.getState().togglePause()
-    }
+    consumeEdgeActions()
     if (useGameStore.getState().phase !== 'playing') return
     cooldown.current.tick(Math.min(dt, .05))
     const previous = motion.current
@@ -83,6 +81,7 @@ export function FreeRoamWorld() {
     total.current += Math.hypot(current.x - previous.x, current.z - previous.z)
     if (car.current) car.current.position.set(current.x, 0, current.z)
     carVisual.current.yaw = current.heading
+    carVisual.current.steer = actionsRef.current.steer
     const forwardX = Math.sin(current.heading), forwardZ = Math.cos(current.heading)
     cameraPosition.set(current.x - forwardX * 10, 5, current.z - forwardZ * 10)
     camera.position.lerp(cameraPosition, 1 - Math.exp(-Math.min(dt,.05) * 6))

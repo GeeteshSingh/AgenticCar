@@ -13,7 +13,7 @@ import { createCollisionEffects } from '@/game/effects/useCollisionEffects'
 import { emitImpact } from '@/game/audio/impact'
 import { setCollisionFlash } from '@/game/effects/collisionSignal'
 import { ImpactParticles } from '@/game/effects/ImpactParticles'
-import { DustTrail } from '@/game/effects/DustTrail'
+import { PostEffects } from '@/game/effects/PostEffects'
 import { createScoringManager } from '@/game/scoring/ScoringManager'
 import { createOvertakeDetector } from '@/game/scoring/overtakeDetector'
 import { createNearMissDetector } from '@/game/scoring/nearMissDetector'
@@ -32,7 +32,6 @@ export function GameWorld() {
   const phase = useGameStore((s) => s.phase)
   const cameraMode = useGameStore((s) => s.cameraMode)
   const toggleCameraMode = useGameStore((s) => s.toggleCameraMode)
-  const togglePause = useGameStore((s) => s.togglePause)
   const updateStats = useGameStore((s) => s.updateStats)
 
   const { actionsRef, consumeEdgeActions } = useKeyboardInput({ enabled: phase === 'playing' || phase === 'paused' })
@@ -131,6 +130,7 @@ export function GameWorld() {
     scoringRef.current.onCollision()
     overtakeDetRef.current.markCollided(assessment.vehicleId)
     eventBusRef.current.emit({ type: GAME_EVENTS.COLLISION, vehicleId: assessment.vehicleId, severity: assessment.severity })
+    window.dispatchEvent(new CustomEvent('wayfound-toast', { detail: { reset: true } }))
     if (integrityRef.current <= 0 && !destroyRef.current) {
       destroyRef.current = true
       // brief slow-mo already achieved by speed bleed; transition to results
@@ -165,14 +165,13 @@ export function GameWorld() {
 
   useFrame((_, dt) => {
     if (destroyRef.current) return
-    // Edge actions (camera / pause toggles)
+    // Camera edge actions are consumed by the world.
     const edges = consumeEdgeActions()
     for (const e of edges) {
       if (e === 'toggleCamera') {
         toggleCameraMode()
         useSettingsStore.getState().setSetting('camera', useGameStore.getState().cameraMode)
       }
-      else if (e === 'togglePause') togglePause()
     }
 
     dt = Math.min(dt, 1 / 30)
@@ -204,11 +203,13 @@ export function GameWorld() {
       for (const id of overtaken) {
         scoringRef.current.addOvertake()
         eventBusRef.current.emit({ type: GAME_EVENTS.VEHICLE_OVERTAKEN, vehicleId: id })
+        window.dispatchEvent(new CustomEvent('wayfound-toast', { detail: { label: 'OVERTAKE', tone: 'overtake' } }))
       }
       const misses = nearMissDetRef.current.detect({ playerX: s.lateralX, vehicles, playerSpeed: s.speed, playerWidth: playerVehicle(useSettingsStore.getState().vehicle).width })
       for (const m of misses) {
         scoringRef.current.addNearMiss(m)
         eventBusRef.current.emit({ type: GAME_EVENTS.NEAR_MISS, vehicleId: m.vehicleId, relativeSpeed: m.relativeSpeed, distance: m.distance })
+        window.dispatchEvent(new CustomEvent('wayfound-toast', { detail: { label: 'NEAR MISS', tone: 'nearmiss' } }))
       }
 
       // Highway scrolls visually with speed (m/s), car is at z=0
@@ -317,7 +318,7 @@ export function GameWorld() {
       {/* Player car + camera both read the same controller state ref */}
       <PlayerCar stateRef={stateRef} />
       <ImpactParticles playerStateRef={stateRef} />
-      <DustTrail playerStateRef={stateRef} />
+      <PostEffects />
       <CameraManager targetRef={stateRef} cameraMode={cameraMode} effectsRef={effectsRef} />
 
       {/* HUD overlay is DOM, rendered by AppShell/GameRouter separately */}

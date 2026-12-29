@@ -12,6 +12,7 @@
     "check:dist": "node scripts/check-dist.mjs",
     "test:all": "npm test && npm run lint && npm run build && npm run check:dist",
     "test:e2e": "playwright test --project=chromium-1366 --project=chromium-1920 --project=pixel-5",
+    "test:e2e:frontend": "playwright test --config playwright.frontend.config.js",
     "test:e2e:all": "playwright test",
     "check:live": "node scripts/check-live.mjs"
   },
@@ -20,9 +21,11 @@
     "@fontsource-variable/geist": "^5.3.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.3",
     "@react-three/rapier": "^2.2.0",
     "framer-motion": "^14.14.0",
     "howler": "^2.2.4",
+    "postprocessing": "^6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0",
@@ -30,6 +33,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
     "@playwright/test": "^1.65.1",
     "@radix-ui/react-slot": "1.5.0",
     "@tailwindcss/postcss": "^4.3.5",
