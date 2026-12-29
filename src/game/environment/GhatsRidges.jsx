@@ -37,5 +37,11 @@ export function GhatsRidges() {
       <meshBasicMaterial color="#aebfb9" transparent opacity={0.18} depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
     <mesh geometry={ridges[2]}><meshStandardMaterial color="#233b2e" roughness={1} side={THREE.DoubleSide} /></mesh>
+    {[[-280, 175, 490, 95, 22], [-40, 195, 510, 120, 26], [240, 180, 485, 105, 24], [430, 168, 500, 88, 20]].map(([x, y, z, w, h], i) => (
+      <mesh key={i} position={[x, y, z]}>
+        <planeGeometry args={[w, h]} />
+        <meshBasicMaterial color="#f1f5f9" transparent opacity={0.32} depthWrite={false} />
+      </mesh>
+    ))}
   </group>
 }

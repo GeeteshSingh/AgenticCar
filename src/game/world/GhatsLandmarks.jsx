@@ -105,7 +105,8 @@ export function GhatsLandmarks({ distanceRef }) {
       const frame = roadFrame(z, distance, 1, 'forest')
       const y = ghatsGroundHeight(offset, globalZ, distance)
       child.visible = !nearBillboard(globalZ) && z > -40 && z < 340
-      child.position.set(frame.x + offset, y - (isBuilding ? 0.25 : 0.85), z)
+      const extraSink = index % SPECS.length === 1 ? 1.8 : index % SPECS.length === 0 ? 1.2 : 0.85
+      child.position.set(frame.x + offset, y - (isBuilding ? 0.25 : extraSink), z)
       child.rotation.y = isBuilding ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : ghatsNoise(slot, 73) * Math.PI * 2
     }
   })
