@@ -18,11 +18,38 @@ export function Atmosphere({ settings = {} }) {
   const ambient = useRef()
   const sun = useRef()
   const disc = useRef()
+  const environmentMap = useRef(null)
   const cycle = useRef(Math.max(0, ['day', 'sunset', 'night', 'sunrise'].indexOf(settings.time)))
   const colors = useMemo(() => ({ sky: new THREE.Color(), fog: new THREE.Color(), sun: new THREE.Color(), targetSky: new THREE.Color(), targetFog: new THREE.Color(), targetSun: new THREE.Color(), other: new THREE.Color() }), [])
   const fog = useMemo(() => new THREE.Fog(TIME_PRESETS.day.fog, 160, 600), [])
   const baseExposure = useRef(gl.toneMappingExposure)
   useEffect(() => () => { gl.toneMappingExposure = baseExposure.current }, [gl])
+  useEffect(() => {
+    if (settings.environment !== 'forest') return
+    let active = true
+    const previous = scene.environment
+    const previousIntensity = scene.environmentIntensity
+    import('three/examples/jsm/loaders/HDRLoader.js').then(({ HDRLoader }) => {
+      if (!active) return
+      new HDRLoader().load(`${import.meta.env.BASE_URL}assets/environment/kloppenheim_06_1k.hdr`, texture => {
+        if (!active) { texture.dispose(); return }
+        texture.mapping = THREE.EquirectangularReflectionMapping
+        environmentMap.current = texture
+        scene.environment = texture
+        scene.environmentIntensity = 0
+      }, undefined, error => console.warn('Environment map unavailable:', error))
+    }).catch(error => console.warn('Environment loader unavailable:', error))
+    return () => {
+      active = false
+      const texture = environmentMap.current
+      if (texture && scene.environment === texture) {
+        scene.environment = previous
+        scene.environmentIntensity = previousIntensity
+      }
+      environmentMap.current = null
+      texture?.dispose()
+    }
+  }, [scene, settings.environment])
   useEffect(() => {
     const previousBackground = scene.background
     const previousFog = scene.fog
@@ -40,6 +67,10 @@ export function Atmosphere({ settings = {} }) {
     const b = settings.cycle ? TIME_PRESETS[names[(Math.floor(cycle.current) + 1) % 4]] : a
     const t = settings.cycle ? cycle.current % 1 : 0
     const ghatsDay = settings.environment === 'forest' ? ((a === TIME_PRESETS.day ? 1 - t : 0) + (b === TIME_PRESETS.day ? t : 0)) : 0
+    if (environmentMap.current) {
+      const target = (0.12 + 0.58 * ghatsDay) * (settings.weather === 'rain' ? 0.7 : 1)
+      scene.environmentIntensity += (target - scene.environmentIntensity) * blend
+    }
     gl.toneMappingExposure += (baseExposure.current * (1 - 0.05 * ghatsDay) - gl.toneMappingExposure) * blend
     colors.targetSky.set(a.sky).lerp(colors.other.set(b.sky), t)
     colors.targetFog.set(a.fog).lerp(colors.other.set(b.fog), t)
