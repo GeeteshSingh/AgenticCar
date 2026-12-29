@@ -67,9 +67,7 @@ export function FreeRoamWorld() {
     return () => window.removeEventListener('wayfound-respawn', respawn)
   }, [])
   useFrame(({camera}, dt) => {
-    for (const action of consumeEdgeActions()) {
-      if (action === 'togglePause') useGameStore.getState().togglePause()
-    }
+    consumeEdgeActions()
     if (useGameStore.getState().phase !== 'playing') return
     cooldown.current.tick(Math.min(dt, .05))
     const previous = motion.current

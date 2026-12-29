@@ -8,6 +8,7 @@ import { PauseMenu } from '@/ui/pause/PauseMenu'
 import { ResultsScreen } from '@/ui/results/ResultsScreen'
 import { TouchControls } from '@/ui/controls/TouchControls'
 import { CollisionFlash } from '@/ui/effects/CollisionFlash'
+import { shouldIgnoreHotkey } from '@/game/input/keyPolicy'
 
 // Drives the transition from loading -> countdown -> playing once inside a
 // session. Phase 1 keeps the loading/countdown lightweight (timed state
@@ -48,6 +49,18 @@ function Session() {
   const phase = useGameStore((s) => s.phase)
   const [canvasFocused, setCanvasFocused] = useState(false)
   const qualitySuggestion = useGameStore(s => s.qualitySuggestion)
+
+  // Pause remains available while a lazy world is still loading.
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.code !== 'Escape' || event.repeat || shouldIgnoreHotkey(event)) return
+      if (event.target instanceof HTMLElement && event.target.closest('.utility-panel, [data-radio-panel]')) return
+      if (event.target instanceof HTMLCanvasElement) event.preventDefault()
+      useGameStore.getState().togglePause()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   useEffect(() => {
     const pauseOnHide = () => { if (document.hidden) useGameStore.getState().pause() }

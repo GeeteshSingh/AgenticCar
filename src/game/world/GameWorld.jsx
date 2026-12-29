@@ -32,7 +32,6 @@ export function GameWorld() {
   const phase = useGameStore((s) => s.phase)
   const cameraMode = useGameStore((s) => s.cameraMode)
   const toggleCameraMode = useGameStore((s) => s.toggleCameraMode)
-  const togglePause = useGameStore((s) => s.togglePause)
   const updateStats = useGameStore((s) => s.updateStats)
 
   const { actionsRef, consumeEdgeActions } = useKeyboardInput({ enabled: phase === 'playing' || phase === 'paused' })
@@ -165,14 +164,13 @@ export function GameWorld() {
 
   useFrame((_, dt) => {
     if (destroyRef.current) return
-    // Edge actions (camera / pause toggles)
+    // Camera edge actions are consumed by the world.
     const edges = consumeEdgeActions()
     for (const e of edges) {
       if (e === 'toggleCamera') {
         toggleCameraMode()
         useSettingsStore.getState().setSetting('camera', useGameStore.getState().cameraMode)
       }
-      else if (e === 'togglePause') togglePause()
     }
 
     dt = Math.min(dt, 1 / 30)

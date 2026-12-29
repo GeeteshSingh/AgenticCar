@@ -15,7 +15,7 @@ import { shouldIgnoreHotkey, shouldPreventGameKey } from './keyPolicy'
 //   D / ArrowRight -> steer right
 //   Space          -> handbrake
 //   C              -> toggle camera (edge)
-//   Escape         -> pause/resume (edge)
+// Escape is handled by the session, including while the world is loading.
 
 export function useKeyboardInput({ enabled = true } = {}) {
   const actionsRef = useRef({
@@ -67,9 +67,6 @@ export function useKeyboardInput({ enabled = true } = {}) {
           break
         case 'KeyC':
           if (isDown) edgeQueueRef.current.push('toggleCamera')
-          break
-        case 'Escape':
-          if (isDown) edgeQueueRef.current.push('togglePause')
           break
         default:
           break
