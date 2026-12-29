@@ -16,3 +16,4 @@
 - [x] Capture stationary daylight before/after images for an initial Ghats ridge approximation.
 - [ ] Replace the provisional ridges, trees and procedural vehicle with a validated cohesive vertical slice; capture sunset, night and rain comparisons.
 - [ ] Desert SUV GLB: blocked pending a suitable, verifiably licensed realistic vehicle and usable asset download. Local Car Concept is a sports car with excluded trademarks; it was not integrated. No vehicle or physics code changed.
+- [x] Integrate supplied CC0-stated Desert SUV with partitioned wheel meshes and procedural fallback; focused collision, vehicle and free-roam tests passed. Inspect steering and scale in the live preview.

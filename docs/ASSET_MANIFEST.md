@@ -6,4 +6,8 @@
 | Asphalt 01 OpenGL normal | Same | CC0 | 1,237,059 bytes (1K JPEG) | 112,222 bytes | Resized to 512 × 512 and encoded WebP, quality 90. Linear data. |
 | Asphalt 01 roughness | Same | CC0 | 344,964 bytes (1K JPEG) | 1,016 bytes | Resized to 512 × 512 and encoded WebP, quality 90. Linear data. |
 
-Sizes are individual files. These maps are loaded only by the highway scene; the generated asphalt texture is the fallback while loading or if the color map fails. No third-party vehicle asset has been added.
+Sizes are individual files. These maps are loaded only by the highway scene; the generated asphalt texture is the fallback while loading or if the color map fails. The vehicle asset is documented below.
+
+| Asset | Source and author | License | Downloaded size | Delivered size | Processing |
+| --- | --- | --- | ---: | ---: | --- |
+| Muddy off-road 4×4 | [Innerscene SUV library entry](https://www.innerscene.com/tools/library/3d-parts/suv-dc972cab); publisher supplied by user, individual author unspecified | CC0 1.0, publisher-stated by user | 3,117,676 bytes | 3,352,260 bytes | Original PBR images and vertices retained; `scripts/prepare-suv.py` partitions the single mesh into a body and four wheel nodes. No compression added. Texture and model inspected; no obvious logos found. |

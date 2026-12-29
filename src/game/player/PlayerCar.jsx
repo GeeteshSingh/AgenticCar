@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { useGameStore } from '@/stores/useGameStore'
-import { useRef } from 'react'
+import { Component, lazy, Suspense, useRef } from 'react'
+const DesertSUV = lazy(() => import('./DesertSUV').then(module => ({ default: module.DesertSUV })))
 import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import { useSettingsStore } from '@/stores/useSettingsStore'
@@ -19,14 +20,26 @@ function Wheel({position,radius=.38,thin=false}) {
   useFrame((_,dt)=>{if(ref.current && useGameStore.getState().phase === 'playing')ref.current.rotation.x+=Math.min(dt,.05)*useGameStore.getState().speedKmh/3.6/radius})
   return <group position={position} ref={ref}><mesh rotation={[0,Math.PI/2,0]} castShadow><torusGeometry args={[radius,thin?.035:.105,8,24]}/><meshStandardMaterial color="#161b20" roughness={.85}/></mesh><mesh rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[radius*.7,radius*.7,thin?.025:.17,12]}/><meshStandardMaterial color="#9ba8af" metalness={.8} roughness={.23} wireframe={thin}/></mesh></group>
 }
+class VehicleFallback extends Component {
+  constructor(props) { super(props); this.state = { failed: false } }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() { return this.state.failed ? this.props.fallback : this.props.children }
+}
+
 export function PlayerCar({stateRef}) {
   const ref=useRef()
   const index=useSettingsStore(s=>s.vehicle)
   const v=playerVehicle(index), w=v.width,l=v.length,h=v.height
   useFrame(()=>{const s=stateRef.current;if(!ref.current)return;ref.current.position.x=s.lateralX;ref.current.rotation.set(s.bodyPitch-(s.roadPitch||0),s.yaw+(s.roadHeading||0),s.bodyRoll)})
   const two=v.type==='cycle'||v.type==='bike'
+  const fallback = <ProceduralVehicle v={v} w={w} l={l} h={h} two={two} />
   return <group ref={ref} key={index}>
-    {two ? <>
+    {index === 0 ? <VehicleFallback fallback={fallback}><Suspense fallback={fallback}><DesertSUV stateRef={stateRef} /></Suspense></VehicleFallback> : fallback}
+  </group>
+}
+
+function ProceduralVehicle({v, w, l, h, two}) {
+  return <>{two ? <>
       <Wheel position={[0,.4,-l*.34]} radius={.38} thin={v.type==='cycle'}/><Wheel position={[0,.4,l*.34]} radius={.38} thin={v.type==='cycle'}/>
       {[[[0,.4,-l*.34],[0,.55,0]],[[0,.55,0],[0,1,-.3]],[[0,1,-.3],[0,.4,-l*.34]],[[0,.55,0],[0,1,.45]],[[0,1,.45],[0,1,-.3]],[[0,1,.45],[0,.4,l*.34]]].map(([a,b],i)=><Tube key={i} a={a} b={b} color={v.color} r={v.type==='bike'?.08:.035}/>)}
       <Tube a={[-.32,1.15,.45]} b={[.32,1.15,.45]}/><Box size={[.34,.12,.45]} position={[0,1.08,-.3]} color="#252930"/>
@@ -75,7 +88,6 @@ export function PlayerCar({stateRef}) {
       <Box size={[w*.9,.15,.13]} position={[0,.4,l*.52]} color="#5b6570"/>
       <Box size={[.6,.16,.02]} position={[0,.55,-l*.53]} color="#f0eccf"/>
       {[-.2,0,.2].map(x=><Box key={x} size={[.04,.2,.05]} position={[x,.64,l*.52]} color="#202831"/>)}
-    </>}
-  </group>
+    </>}</>
 }
 export default PlayerCar

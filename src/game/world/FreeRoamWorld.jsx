@@ -81,6 +81,7 @@ export function FreeRoamWorld() {
     total.current += Math.hypot(current.x - previous.x, current.z - previous.z)
     if (car.current) car.current.position.set(current.x, 0, current.z)
     carVisual.current.yaw = current.heading
+    carVisual.current.steer = actionsRef.current.steer
     const forwardX = Math.sin(current.heading), forwardZ = Math.cos(current.heading)
     cameraPosition.set(current.x - forwardX * 10, 5, current.z - forwardZ * 10)
     camera.position.lerp(cameraPosition, 1 - Math.exp(-Math.min(dt,.05) * 6))
