@@ -19,3 +19,11 @@ Local skills and Codex configuration were inventoried. External candidate skills
 The existing scene uses deterministic instancing and pooled road strips, procedural vehicles and a day/night atmosphere. It does not yet satisfy the requested complete graphics stack, adaptive presets or visual acceptance. Historical browser failures include React removal errors, intentionally blocked requests counted as console errors, chunk loading failures and server contention; these need current reproduction before fixes are chosen. Playwright uses SwiftShader and cannot establish hardware performance targets.
 
 The full Playwright command was attempted with npm offline to avoid installing an undeclared package. Its web server did not start; the configured `npx wrangler` is not installed or cached. No browser tests ran. The test server dependency must be resolved before historical failures can be confirmed.
+
+## 2026-12-29 preview and road material
+
+The integration workspace is served by Vite on localhost:5173 with HMR. A browser reached the menu after isolating Vite's dependency cache from the browser-test server. The test-only configuration uses port 5174 and its own cache; it excludes `api.spec.js` and `smoke.spec.js` because those exercise the Worker API or production response headers. The original full integration configuration remains unchanged and requires Wrangler. `npm run test:e2e:frontend` runs the remaining frontend suite without adding a dependency.
+
+The highway road now uses a generated, deterministic repeating asphalt color texture, with UVs based on world distance so pooled strips retain alignment. This is a modest material improvement, not a sourced PBR texture set or a finished graphics vertical slice. Unit tests, lint, build and distribution budget passed after the change; lint retains existing warnings. The focused Chromium highway material test passed and confirmed all three map responses. A separate Chromium route test failed when Escape did not open the pause menu after the HUD appeared on Thar Free Roam; the cause is not yet confirmed. No performance measurements are available.
+
+The highway now loads CC0 Asphalt 01 color, OpenGL normal and roughness maps, resized and encoded for delivery. See `docs/ASSET_MANIFEST.md` for provenance and sizes. Procedural color remains the loading fallback.

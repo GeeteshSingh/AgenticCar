@@ -17,7 +17,7 @@ const hash = (n, m) => ((n % m) + m) % m
 
 // Fixed geometry pools; positions are rewritten in place. Adjacent strips
 // sample identical absolute coordinates at their seam, including on recycle.
-function makeStrip(offsets, steps = STEPS) {
+function makeStrip(offsets, steps = STEPS, textured = false) {
   const geometry = new THREE.BufferGeometry()
   const positions = new Float32Array((steps + 1) * offsets.length * 3)
   const indices = []
@@ -28,12 +28,35 @@ function makeStrip(offsets, steps = STEPS) {
     }
   }
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage))
+  if (textured) geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((steps + 1) * offsets.length * 2), 2).setUsage(THREE.DynamicDrawUsage))
   geometry.setIndex(indices)
   return geometry
 }
 
+// A small repeatable aggregate pattern keeps the road material local and avoids
+// an additional network request. Coordinates follow the road as it recycles.
+function makeAsphaltTexture() {
+  const size = 128
+  const pixels = new Uint8Array(size * size * 4)
+  let seed = 9173
+  for (let i = 0; i < size * size; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    const shade = 205 + (seed >>> 27)
+    pixels.set([shade, shade, shade, 255], i * 4)
+  }
+  const texture = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+  texture.magFilter = THREE.LinearFilter
+  texture.minFilter = THREE.LinearMipmapLinearFilter
+  texture.generateMipmaps = true
+  texture.needsUpdate = true
+  return texture
+}
+
 function writeStrip(geometry, offsets, start, distance, environment, lift, terrain = false, frames) {
   const points = geometry.attributes.position.array
+  const uv = geometry.attributes.uv?.array
   for (let i = 0; i <= STEPS; i++) {
     const z = start + i * LENGTH / STEPS
     const frame = frames ? frames[i] : roadFrame(z, distance, 1, environment)
@@ -42,9 +65,15 @@ function writeStrip(geometry, offsets, start, distance, environment, lift, terra
       points[k] = frame.x + offsets[j]
       points[k + 1] = frame.y + lift + (terrain ? terrainHeight(offsets[j], distance + z, environment) : 0)
       points[k + 2] = z
+      if (uv) {
+        const u = (i * offsets.length + j) * 2
+        uv[u] = offsets[j] / 8
+        uv[u + 1] = (distance + z) / 8
+      }
     }
   }
   geometry.attributes.position.needsUpdate = true
+  if (uv) geometry.attributes.uv.needsUpdate = true
   geometry.computeVertexNormals()
   geometry.computeBoundingSphere()
 }
@@ -56,26 +85,48 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
   const rocks = useRef()
   const environment = settings.environment || 'countryside'
   const palette = WORLD_PALETTES[environment] || WORLD_PALETTES.countryside
+  const asphalt = useMemo(() => makeAsphaltTexture(), [])
   const materials = useMemo(() => ({
     ground: new THREE.MeshStandardMaterial({ roughness: 1 }),
     shoulder: new THREE.MeshStandardMaterial({ roughness: 1 }),
-    road: new THREE.MeshStandardMaterial({ color: '#333b43', roughness: 0.98 }),
+    road: new THREE.MeshStandardMaterial({ color: '#414a52', map: asphalt, roughness: 0.98 }),
     white: new THREE.MeshBasicMaterial({ color: '#e6e5ce' }),
     yellow: new THREE.MeshBasicMaterial({ color: '#efcc81' }),
     water: new THREE.MeshStandardMaterial({ color: '#559ba9', roughness: 0.35, metalness: 0.2 }),
-  }), [])
+  }), [asphalt])
   useEffect(() => {
     materials.ground.color.set(palette.ground)
     materials.shoulder.color.set(palette.shoulder)
   }, [materials, palette])
+  useEffect(() => {
+    let active = true
+    const loaded = []
+    const loader = new THREE.TextureLoader()
+    for (const [file, property] of [['diff', 'map'], ['normal', 'normalMap'], ['rough', 'roughnessMap']]) {
+      loader.load(`${import.meta.env.BASE_URL}assets/textures/asphalt-01/${file}.webp`, (texture) => {
+        if (!active) { texture.dispose(); return }
+        texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+        if (property === 'map') {
+          texture.colorSpace = THREE.SRGBColorSpace
+          materials.road.color.set('#ffffff')
+        }
+        loaded.push(texture)
+        materials.road[property] = texture
+        materials.road.needsUpdate = true
+      })
+    }
+    materials.road.normalScale.set(0.45, 0.45)
+    return () => { active = false; loaded.forEach((texture) => texture.dispose()) }
+  }, [materials])
   useEffect(() => () => Object.values(materials).forEach((material) => material.dispose()), [materials])
+  useEffect(() => () => asphalt.dispose(), [asphalt])
   const half = WORLD.roadWidth / 2
   const roadWidths = useMemo(() => [-half, half], [half])
   const shoulderWidths = useMemo(() => [-10, -half, half, 10], [half])
   const strips = useMemo(() => Array.from({ length: COUNT }, () => ({
     ground: makeStrip(WIDTHS),
     water: makeStrip([26, 400]),
-    road: makeStrip([-half, half]),
+    road: makeStrip([-half, half], STEPS, true),
     shoulder: makeStrip([-10, -half, half, 10]),
     lines: [-half + 0.25, -4, 0, 4, half - 0.25].map((x) => ({ x, offsets: [x - 0.065, x + 0.065], geometry: makeStrip([x - 0.065, x + 0.065]) })),
   })), [half])

@@ -9,3 +9,6 @@
 - [ ] Implement and validate the requested rendering, quality and vertical-slice features.
 - [ ] Capture matched screenshots and measure real-device performance and long-session memory.
 - [ ] Complete acceptance testing, documentation and reviewable commits.
+- [x] Separate frontend browser tests from Worker integration tests without changing the production suite.
+- [x] Add a procedural asphalt color texture to the pooled highway road.
+- [ ] Add licensed hero vehicle and full PBR maps; validate visuals and performance.
