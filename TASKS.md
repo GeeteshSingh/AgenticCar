@@ -18,3 +18,4 @@
 - [ ] Desert SUV GLB: blocked pending a suitable, verifiably licensed realistic vehicle and usable asset download. Local Car Concept is a sports car with excluded trademarks; it was not integrated. No vehicle or physics code changed.
 - [x] Integrate supplied CC0-stated Desert SUV with partitioned wheel meshes and procedural fallback; focused collision, vehicle and free-roam tests passed. Inspect steering and scale in the live preview.
 - [x] Integrate user-supplied CC0 Kloppenheim 06 HDRI for Western Ghats environment reflections; decode, build and gameplay loading verified.
+- [x] Replace Western Ghats placeholder trees with supplied CC0-stated instanced Pachira, distant foliage cards and instanced grass; terrain seam placement verified. Hardware performance not measured.

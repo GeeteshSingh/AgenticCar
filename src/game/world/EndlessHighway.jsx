@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { WORLD } from '@/game/config/gameConfig'
@@ -6,6 +6,7 @@ import { Billboards } from './Billboards'
 import { NightLamps } from './NightLamps'
 import { RouteLandmarks } from './RouteLandmarks'
 import { roadFrame, terrainHeight, WORLD_PALETTES } from './roadProfile'
+const GhatsVegetation = lazy(() => import('./GhatsVegetation').then(module => ({ default: module.GhatsVegetation })))
 
 const LENGTH = 48
 const COUNT = 16
@@ -183,15 +184,17 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
       const visible = (!low || hash(cell, 3) === 0) && !(environment === 'coast' && side > 0) && !((environment === 'desert' || environment === 'thar_test') && hash(cell, 5) !== 0)
       const y = frame.y + terrainHeight(offset, globalZ, environment)
       const treeHeight = environment === 'coast' ? 7 : (environment === 'desert' || environment === 'thar_test') ? 1.8 : environment === 'forest' ? 5 : environment === 'kashmir' ? 5.5 : 3.5
-      TEMP.position.set(frame.x + offset, y + scale * treeHeight, z)
-      TEMP.rotation.set(0, cell, 0)
-      const crownWidth = (environment === 'desert' || environment === 'thar_test') ? 1.25 : environment === 'coast' ? 1.5 : environment === 'forest' ? 1.8 : 1.4
-      const crownHeight = (environment === 'desert' || environment === 'thar_test') ? 0.45 : environment === 'coast' ? 0.35 : 1.1
-      TEMP.scale.set(visible ? scale * crownWidth : 0, visible ? scale * crownHeight : 0, visible ? scale * crownWidth : 0)
-      TEMP.updateMatrix(); trees.current.setMatrixAt(i, TEMP.matrix)
-      TEMP.position.y = y + scale * treeHeight / 2
-      TEMP.scale.set(visible ? scale * 0.12 : 0, visible ? scale * treeHeight / 2 : 0, visible ? scale * 0.12 : 0)
-      TEMP.updateMatrix(); trunks.current.setMatrixAt(i, TEMP.matrix)
+      if (environment !== 'forest') {
+        TEMP.position.set(frame.x + offset, y + scale * treeHeight, z)
+        TEMP.rotation.set(0, cell, 0)
+        const crownWidth = (environment === 'desert' || environment === 'thar_test') ? 1.25 : environment === 'coast' ? 1.5 : environment === 'forest' ? 1.8 : 1.4
+        const crownHeight = (environment === 'desert' || environment === 'thar_test') ? 0.45 : environment === 'coast' ? 0.35 : 1.1
+        TEMP.scale.set(visible ? scale * crownWidth : 0, visible ? scale * crownHeight : 0, visible ? scale * crownWidth : 0)
+        TEMP.updateMatrix(); trees.current.setMatrixAt(i, TEMP.matrix)
+        TEMP.position.y = y + scale * treeHeight / 2
+        TEMP.scale.set(visible ? scale * 0.12 : 0, visible ? scale * treeHeight / 2 : 0, visible ? scale * 0.12 : 0)
+        TEMP.updateMatrix(); trunks.current.setMatrixAt(i, TEMP.matrix)
+      }
       const rockOffset = side * (48 + hash(cell * 19, 220))
       TEMP.position.set(frame.x + rockOffset, frame.y + terrainHeight(rockOffset, globalZ, environment) - 3, z)
       TEMP.scale.set(7 + hash(cell, 8), environment === 'forest' ? 12 + hash(cell, 24) : (environment === 'desert' || environment === 'thar_test') ? 1 + hash(cell, 3) : 4 + hash(cell, 5), 8 + hash(cell, 5))
@@ -207,6 +210,7 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
       <RouteLandmarks distanceRef={distanceRef || travelled} environment={environment} />
       <NightLamps distanceRef={distanceRef || travelled} environment={environment} time={settings.time} cycle={settings.cycle} />
       <Billboards distanceRef={distanceRef || travelled} environment={environment} />
+      {environment === 'forest' && <Suspense fallback={null}><GhatsVegetation distanceRef={distanceRef || travelled} quality={settings.quality} /></Suspense>}
       {strips.map((strip, i) => <group key={i}>
         {environment === 'coast' && <mesh geometry={strip.water} material={materials.water} />}
         <mesh geometry={strip.ground} material={materials.ground} receiveShadow />
@@ -214,10 +218,10 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
         <mesh geometry={strip.road} material={materials.road} receiveShadow />
         {strip.lines.map((line) => <mesh key={line.x} geometry={line.geometry} material={line.x === 0 ? materials.yellow : materials.white} />)}
       </group>)}
-      <instancedMesh ref={trees} args={[null, null, 240]} frustumCulled={false}>
+      <instancedMesh ref={trees} args={[null, null, 240]} visible={environment !== 'forest'} frustumCulled={false}>
         {environment === 'coast' ? <PalmCrownGeometry /> : environment === 'kashmir' ? <coneGeometry args={[2.2, 6, 7]} /> : <icosahedronGeometry args={[2.2, 1]} />}<meshStandardMaterial color={palette.foliage} roughness={1} side={THREE.DoubleSide} />
       </instancedMesh>
-      <instancedMesh ref={trunks} args={[null, null, 240]} frustumCulled={false}>
+      <instancedMesh ref={trunks} args={[null, null, 240]} visible={environment !== 'forest'} frustumCulled={false}>
         <cylinderGeometry args={[1, 1.4, 2, 5]} /><meshStandardMaterial color="#635244" roughness={1} />
       </instancedMesh>
       <instancedMesh ref={rocks} args={[null, null, 240]} frustumCulled={false}>

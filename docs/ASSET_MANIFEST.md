@@ -12,3 +12,9 @@ Sizes are individual files. These maps are loaded only by the highway scene; the
 | --- | --- | --- | ---: | ---: | --- |
 | Muddy off-road 4×4 | [Innerscene SUV library entry](https://www.innerscene.com/tools/library/3d-parts/suv-dc972cab); publisher supplied by user, individual author unspecified | CC0 1.0, publisher-stated by user | 3,117,676 bytes | 3,352,260 bytes | Original PBR images and vertices retained; `scripts/prepare-suv.py` partitions the single mesh into a body and four wheel nodes. No compression added. Texture and model inspected; no obvious logos found. |
 | Kloppenheim 06 HDRI, 1K | [Poly Haven](https://polyhaven.com/a/kloppenheim_06); author unspecified in supplied metadata | CC0 1.0, user-supplied provenance | 1,485,234 bytes | 1,485,234 bytes | Original 1024 × 512 Radiance RGBE file; used for Ghats reflections, not the visible sky. SHA-256: `e3f27189b1e8fdeeaa7aa1f4dc4aad54a4c4294870dc89ad23479d563e3a0f70`. |
+
+| Asset | Source and author | License | Supplied size | Delivered size | Processing |
+| --- | --- | --- | ---: | ---: | --- |
+| Pachira aquatica 01, variant B | User-supplied `pachira_aquatica_01_1k.gltf.zip`; publisher and author not supplied | CC0, as stated by user | 5,140,245 bytes | 368,404 bytes | Selected 5,091-triangle variant, retained bark and leaf geometry, resized textures from 1K to 512 px and repacked as GLB. |
+| Pachira distant card | Rendered from the supplied Pachira asset above | CC0-derived | — | 40,192 bytes | Transparent, cropped rendering used for distant instanced trees. |
+| Grass clump C | User-supplied `plant_grass_clump_c.glb`; publisher and author not supplied | CC0, as stated by user | 71,980 bytes | 171,904 bytes | 1,215-triangle GLB; embedded WebP maps converted to PNG/JPEG for loader compatibility, node transform baked at runtime for instancing. |
