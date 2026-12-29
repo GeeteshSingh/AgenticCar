@@ -8,6 +8,7 @@ import { RouteLandmarks } from './RouteLandmarks'
 import { roadFrame, terrainHeight, WORLD_PALETTES } from './roadProfile'
 const GhatsVegetation = lazy(() => import('./GhatsVegetation').then(module => ({ default: module.GhatsVegetation })))
 const GhatsLandmarks = lazy(() => import('./GhatsLandmarks').then(module => ({ default: module.GhatsLandmarks })))
+const GhatsGuardrails = lazy(() => import('./GhatsLandmarks').then(module => ({ default: module.GhatsGuardrails })))
 
 const LENGTH = 48
 const COUNT = 16
@@ -134,7 +135,12 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
   useEffect(() => {
     materials.ground.color.set(palette.ground)
     materials.shoulder.color.set(palette.shoulder)
-  }, [materials, palette])
+    const wet = settings.weather === 'rain'
+    materials.road.roughness = wet ? 0.22 : 0.98
+    materials.road.metalness = wet ? 0.35 : 0
+    materials.road.envMapIntensity = wet ? 1.8 : 1
+    materials.road.needsUpdate = true
+  }, [materials, palette, settings.weather])
   useEffect(() => {
     let active = true
     const loaded = []
@@ -253,6 +259,7 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
       {environment === 'forest' && <>
         <Suspense fallback={null}><GhatsVegetation distanceRef={distanceRef || travelled} quality={settings.quality} /></Suspense>
         <Suspense fallback={null}><GhatsLandmarks distanceRef={distanceRef || travelled} /></Suspense>
+        <Suspense fallback={null}><GhatsGuardrails distanceRef={distanceRef || travelled} /></Suspense>
       </>}
       {strips.map((strip, i) => <group key={i}>
         {environment === 'coast' && <mesh geometry={strip.water} material={materials.water} />}

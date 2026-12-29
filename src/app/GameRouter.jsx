@@ -80,7 +80,7 @@ function Session() {
       <GameCanvas />
       {phase !== GAME_STATES.RESULTS && <CollisionFlash />}
       {phase === GAME_STATES.PLAYING && <TouchControls />}
-      {phase === GAME_STATES.PLAYING && !canvasFocused && <button className="click-to-play" onClick={() => document.querySelector('canvas[aria-label="Driving view"]')?.focus()}>Click to play</button>}
+      {false && phase === GAME_STATES.PLAYING && !canvasFocused && <button className="click-to-play" onClick={() => document.querySelector('canvas[aria-label="Driving view"]')?.focus()}>Click to play</button>}
       {phase === GAME_STATES.PLAYING && qualitySuggestion && <div className="quality-suggestion" role="status">The game may run more smoothly at a lower graphics quality. <button onClick={() => useGameStore.setState({qualitySuggestion:false})}>Dismiss</button></div>}
       {(phase === GAME_STATES.PLAYING || phase === GAME_STATES.PAUSED) && <GameHUD />}
       {phase === GAME_STATES.PAUSED && <PauseMenu />}

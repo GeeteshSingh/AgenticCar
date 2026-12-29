@@ -130,6 +130,7 @@ export function GameWorld() {
     scoringRef.current.onCollision()
     overtakeDetRef.current.markCollided(assessment.vehicleId)
     eventBusRef.current.emit({ type: GAME_EVENTS.COLLISION, vehicleId: assessment.vehicleId, severity: assessment.severity })
+    window.dispatchEvent(new CustomEvent('wayfound-toast', { detail: { reset: true } }))
     if (integrityRef.current <= 0 && !destroyRef.current) {
       destroyRef.current = true
       // brief slow-mo already achieved by speed bleed; transition to results
@@ -202,11 +203,13 @@ export function GameWorld() {
       for (const id of overtaken) {
         scoringRef.current.addOvertake()
         eventBusRef.current.emit({ type: GAME_EVENTS.VEHICLE_OVERTAKEN, vehicleId: id })
+        window.dispatchEvent(new CustomEvent('wayfound-toast', { detail: { label: 'OVERTAKE', tone: 'overtake' } }))
       }
       const misses = nearMissDetRef.current.detect({ playerX: s.lateralX, vehicles, playerSpeed: s.speed, playerWidth: playerVehicle(useSettingsStore.getState().vehicle).width })
       for (const m of misses) {
         scoringRef.current.addNearMiss(m)
         eventBusRef.current.emit({ type: GAME_EVENTS.NEAR_MISS, vehicleId: m.vehicleId, relativeSpeed: m.relativeSpeed, distance: m.distance })
+        window.dispatchEvent(new CustomEvent('wayfound-toast', { detail: { label: 'NEAR MISS', tone: 'nearmiss' } }))
       }
 
       // Highway scrolls visually with speed (m/s), car is at z=0
