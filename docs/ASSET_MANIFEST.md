@@ -15,6 +15,8 @@ Sizes are individual files. These maps are loaded only by the highway scene; the
 
 | Asset | Source and author | License | Supplied size | Delivered size | Processing |
 | --- | --- | --- | ---: | ---: | --- |
-| Pachira aquatica 01, variant B | User-supplied `pachira_aquatica_01_1k.gltf.zip`; publisher and author not supplied | CC0, as stated by user | 5,140,245 bytes | 368,404 bytes | Selected 5,091-triangle variant, retained bark and leaf geometry, resized textures from 1K to 512 px and repacked as GLB. |
+| Pachira aquatica 01, variant B | [Poly Haven Pachira Aquatica 01](https://polyhaven.com/a/pachira_aquatica_01); Rico Cilliers (modeling), Rob Tuytel (scanning) | CC0 1.0 | 5,140,245 bytes | 368,404 bytes | Selected 5,091-triangle variant, retained bark and leaf geometry, resized textures from 1K to 512 px and repacked as GLB. |
 | Pachira distant card | Rendered from the supplied Pachira asset above | CC0-derived | — | 40,192 bytes | Transparent, cropped rendering used for distant instanced trees. |
-| Grass clump C | User-supplied `plant_grass_clump_c.glb`; publisher and author not supplied | CC0, as stated by user | 71,980 bytes | 171,904 bytes | 1,215-triangle GLB; embedded WebP maps converted to PNG/JPEG for loader compatibility, node transform baked at runtime for instancing. |
+| Grass clump C | [TerrainTale Plant Grass Clump C](https://terraintale.com/library/polyhaven-props/plant-grass-clump-c); Poly Haven | CC0 1.0 | 71,980 bytes | 171,904 bytes | 1,215-triangle GLB; embedded WebP maps converted to PNG/JPEG for loader compatibility, node transform baked at runtime for instancing. |
+
+The supplied Pachira and Tree Small 02 archives match all publisher-listed component MD5 checksums (8/8 and 11/11 respectively). The grass GLB matches TerrainTale’s download by SHA-256 (`44ab889d3d6f552b8f5e633cd12268274df58b62ea139b5f1a8f56c985be1ebd`). [Tree Small 02](https://polyhaven.com/a/tree_small_02), by Rico Cilliers, is CC0 1.0 and remains in `assets-incoming/`; it is not integrated. Checksums verify file identity, not the independent legal status of third-party claims.
