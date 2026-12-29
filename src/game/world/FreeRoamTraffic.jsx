@@ -37,5 +37,5 @@ export function FreeRoamTraffic({ timeRef }) {
       else { group.position.set(position, 0, lane); group.rotation.y = vehicle.direction > 0 ? Math.PI / 2 : -Math.PI / 2 }
     })
   })
-  return <group>{VEHICLES.map((vehicle, i) => <group key={i} ref={node => { refs.current[i] = node }}><TrafficVehicle vehicleRef={vehicle} /></group>)}</group>
+  return <group>{VEHICLES.map((vehicle, i) => <group key={i} ref={node => { refs.current[i] = node }}><TrafficVehicle vehicleRef={{ ...vehicle, id: `freeroam-${i}` }} /></group>)}</group>
 }

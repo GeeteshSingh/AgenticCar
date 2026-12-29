@@ -13,6 +13,9 @@ const CAR_MODELS = [
   'auto-rickshaw.glb',
 ]
 const TRUCK_MODELS = ['indian-decorated-truck.glb', 'indian-state-transport-bus.glb', 'indian-tourist-bus.glb']
+for (const file of [...new Set([...CAR_MODELS, ...TRUCK_MODELS])]) {
+  useGLTF.preload(`${import.meta.env.BASE_URL}assets/vehicles/traffic/${file}`)
+}
 
 function pickModel(id, type) {
   let hash = 0
