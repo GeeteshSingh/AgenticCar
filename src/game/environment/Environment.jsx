@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { WORLD_PALETTES } from '@/game/world/roadProfile'
+import { GhatsRidges } from './GhatsRidges'
 
 const TIME_PRESETS = {
   day: { sky: '#a0cbe3', fog: '#c1d3ce', sun: '#fff0c9', intensity: 2.1, ambient: 1.1, height: 150 },
@@ -67,6 +68,7 @@ export function Atmosphere({ settings = {} }) {
 
 function DistantScenery({ environment = 'countryside' }) {
   const palette = WORLD_PALETTES[environment] || WORLD_PALETTES.countryside
+  if (environment === 'forest') return <GhatsRidges />
   return <group>
     {Array.from({ length: 18 }, (_, i) => {
       const angle = i / 18 * Math.PI * 2

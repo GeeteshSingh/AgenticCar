@@ -12,3 +12,6 @@
 - [x] Separate frontend browser tests from Worker integration tests without changing the production suite.
 - [x] Add a procedural asphalt color texture to the pooled highway road.
 - [ ] Add licensed hero vehicle and full PBR maps; validate visuals and performance.
+- [x] Reproduce and fix Escape during lazy free-roam loading; add a delayed-load regression.
+- [x] Capture stationary daylight before/after images for an initial Ghats ridge approximation.
+- [ ] Replace the provisional ridges, trees and procedural vehicle with a validated cohesive vertical slice; capture sunset, night and rain comparisons.
