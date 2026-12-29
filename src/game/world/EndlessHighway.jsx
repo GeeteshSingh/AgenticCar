@@ -11,7 +11,9 @@ const LENGTH = 48
 const COUNT = 16
 const STEPS = 12
 const WIDTHS = [-320, -180, -100, -55, -26, -10, 10, 26, 55, 100, 180, 320]
+const WATER_WIDTHS = [26, 400]
 const TEMP = new THREE.Object3D()
+const hash = (n, m) => ((n % m) + m) % m
 
 // Fixed geometry pools; positions are rewritten in place. Adjacent strips
 // sample identical absolute coordinates at their seam, including on recycle.
@@ -68,12 +70,14 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
   }, [materials, palette])
   useEffect(() => () => Object.values(materials).forEach((material) => material.dispose()), [materials])
   const half = WORLD.roadWidth / 2
+  const roadWidths = useMemo(() => [-half, half], [half])
+  const shoulderWidths = useMemo(() => [-10, -half, half, 10], [half])
   const strips = useMemo(() => Array.from({ length: COUNT }, () => ({
     ground: makeStrip(WIDTHS),
     water: makeStrip([26, 400]),
     road: makeStrip([-half, half]),
     shoulder: makeStrip([-10, -half, half, 10]),
-    lines: [-half + 0.25, -4, 0, 4, half - 0.25].map((x) => ({ x, geometry: makeStrip([x - 0.065, x + 0.065]) })),
+    lines: [-half + 0.25, -4, 0, 4, half - 0.25].map((x) => ({ x, offsets: [x - 0.065, x + 0.065], geometry: makeStrip([x - 0.065, x + 0.065]) })),
   })), [half])
   useEffect(() => () => {
     for (const strip of strips) {
@@ -91,19 +95,25 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
       const start = base + i * LENGTH
       const strip = strips[i]
       const frames = Array.from({ length: STEPS + 1 }, (_, row) => roadFrame(start + row * LENGTH / STEPS, distance, 1, environment))
-      if (environment === 'coast') writeStrip(strip.water, [26, 400], start, distance, environment, -3, false, frames)
+      if (environment === 'coast') writeStrip(strip.water, WATER_WIDTHS, start, distance, environment, -3, false, frames)
       writeStrip(strip.ground, WIDTHS, start, distance, environment, -0.08, true, frames)
-      writeStrip(strip.shoulder, [-10, -half, half, 10], start, distance, environment, -0.03, false, frames)
-      writeStrip(strip.road, [-half, half], start, distance, environment, 0, false, frames)
+      writeStrip(strip.shoulder, shoulderWidths, start, distance, environment, -0.03, false, frames)
+      writeStrip(strip.road, roadWidths, start, distance, environment, 0, false, frames)
       for (const line of strip.lines) {
-        writeStrip(line.geometry, [line.x - 0.065, line.x + 0.065], start, distance, environment, 0.018, false, frames)
+        writeStrip(line.geometry, line.offsets, start, distance, environment, 0.018, false, frames)
         // Turn off alternate quads in lane markers using degenerate triangles.
         if (Math.abs(line.x) !== half - 0.25) {
           const indices = line.geometry.index.array
           for (let row = 0; row < STEPS; row++) {
             const a = row * 2
             const hidden = ((Math.round((distance + start) / 4) + row) % 3 + 3) % 3 === 0
-            indices.set(hidden ? [a, a, a, a, a, a] : [a, a + 2, a + 1, a + 1, a + 2, a + 3], row * 6)
+            const k = row * 6
+            indices[k] = a
+            indices[k + 1] = hidden ? a : a + 2
+            indices[k + 2] = hidden ? a : a + 1
+            indices[k + 3] = hidden ? a : a + 1
+            indices[k + 4] = hidden ? a : a + 2
+            indices[k + 5] = hidden ? a : a + 3
           }
           line.geometry.index.needsUpdate = true
         }
@@ -117,7 +127,6 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
       const z = globalZ - distance
       const frame = roadFrame(z, distance, 1, environment)
       const cell = Math.floor(globalZ / 8)
-      const hash = (n, m) => ((n % m) + m) % m
       const offset = side * (16 + hash(cell * 37, 60))
       const scale = 0.8 + hash(cell * 13, 10) / 10
       const visible = (!low || hash(cell, 3) === 0) && !(environment === 'coast' && side > 0) && !((environment === 'desert' || environment === 'thar_test') && hash(cell, 5) !== 0)

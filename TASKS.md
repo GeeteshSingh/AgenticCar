@@ -1,0 +1,11 @@
+# WayFound graphics integration tasks
+
+- [x] Fetch remote refs and create an integration branch; preserve the clean initial tree.
+- [x] Review branch ancestry and targeted differences; avoid wholesale merges and unverified assets.
+- [x] Reduce temporary allocations in the existing highway renderer.
+- [ ] Reproduce and repair browser regressions against the current implementation.
+- [ ] Review external skill licenses, revisions and compatibility before adopting any.
+- [ ] Establish an attributed, licensed asset pipeline and hero vehicle.
+- [ ] Implement and validate the requested rendering, quality and vertical-slice features.
+- [ ] Capture matched screenshots and measure real-device performance and long-session memory.
+- [ ] Complete acceptance testing, documentation and reviewable commits.
