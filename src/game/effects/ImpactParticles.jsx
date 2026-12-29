@@ -17,17 +17,18 @@ export function ImpactParticles({ playerStateRef }) {
     const target = mesh.current
     if (!target) return
     age.current += Math.min(dt, .05)
-    const active = age.current < .45
-    target.count = active ? (useSettingsStore.getState().quality === 'high' ? 12 : 6) : 0
+    const duration = .7
+    const active = age.current < duration
+    target.count = active ? (useSettingsStore.getState().quality === 'low' ? 12 : 28) : 0
     if (!active) return
     for (let i = 0; i < target.count; i++) {
       const t = age.current, angle = i * 2.399
-      dummy.position.set(origin.current + Math.cos(angle) * t * 4, .8 + t * (2 + i % 3) - t * t * 7, Math.sin(angle) * t * 3)
-      dummy.scale.setScalar(Math.max(0, .12 * (1 - t / .45)))
+      dummy.position.set(origin.current + Math.cos(angle) * t * 6.5, .9 + t * (3.2 + (i % 4)) - t * t * 8, Math.sin(angle) * t * 4.5)
+      dummy.scale.setScalar(Math.max(0, .22 * (1 - t / duration)))
       dummy.updateMatrix()
       target.setMatrixAt(i, dummy.matrix)
     }
     target.instanceMatrix.needsUpdate = true
   })
-  return <instancedMesh ref={mesh} args={[null, null, 12]} count={0} frustumCulled={false}><sphereGeometry args={[1, 4, 3]} /><meshBasicMaterial color="#efbd73" /></instancedMesh>
+  return <instancedMesh ref={mesh} args={[null, null, 28]} count={0} frustumCulled={false}><sphereGeometry args={[1, 4, 3]} /><meshBasicMaterial color="#ffcf6b" /></instancedMesh>
 }

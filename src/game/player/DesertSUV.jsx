@@ -29,6 +29,13 @@ export function DesertSUV({ stateRef }) {
       return { steer, spin, front }
     })
     body.castShadow = true
+    body.receiveShadow = true
+    body.traverse((child) => {
+      if (child.isMesh && child.material) {
+        child.material = child.material.clone()
+        child.material.envMapIntensity = 1.2
+      }
+    })
     return { body, wheelGroups }
   }, [gltf])
   const angle = useRef(0)

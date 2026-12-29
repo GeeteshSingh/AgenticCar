@@ -20,3 +20,11 @@ Sizes are individual files. These maps are loaded only by the highway scene; the
 | Grass clump C | [TerrainTale Plant Grass Clump C](https://terraintale.com/library/polyhaven-props/plant-grass-clump-c); Poly Haven | CC0 1.0 | 71,980 bytes | 171,904 bytes | 1,215-triangle GLB; embedded WebP maps converted to PNG/JPEG for loader compatibility, node transform baked at runtime for instancing. |
 
 The supplied Pachira and Tree Small 02 archives match all publisher-listed component MD5 checksums (8/8 and 11/11 respectively). The grass GLB matches TerrainTale’s download by SHA-256 (`44ab889d3d6f552b8f5e633cd12268274df58b62ea139b5f1a8f56c985be1ebd`). [Tree Small 02](https://polyhaven.com/a/tree_small_02), by Rico Cilliers, is CC0 1.0 and remains in `assets-incoming/`; it is not integrated. Checksums verify file identity, not the independent legal status of third-party claims.
+
+## User-supplied integration batch (pending license verification)
+
+The following GLBs were supplied by the user into `assets-incoming/` and copied unmodified into `public/assets/` for local prototyping (`assets-incoming/` originals preserved). Verify source attribution and license terms before any public release or deployment.
+
+- **Traffic (`public/assets/vehicles/traffic/`, ~18 MB total)**: `auto-rickshaw.glb`, `blue-hatchback-car.glb`, `classic-indian-sedan-car.glb`, `cream-hatchback-car.glb`, `indian-decorated-truck.glb`, `indian-state-transport-bus.glb`, `indian-tourist-bus.glb`, `minivan.glb`, `white-taxi-sedan.glb`.
+- **Vegetation (`public/assets/vegetation/`, ~15 MB total)**: `bamboo-grove-cluster.glb`, `banana-plant-tree.glb`, `banyan-tree.glb`, `jungle-rainforest-tree.glb`, `plant_fern_b.glb`, `plant_grass_clump_c.glb`, `plant_grass_tall_large_a.glb`, `shrub_04.glb`, `tropical_tree.glb`.
+- **Props & buildings (`public/assets/props/`, ~11 MB total)**: `cliff_face_02.glb`, `indian-bus-stand.glb`, `indian-tea-stall.glb`, `rocks_mossy_b_rock10.glb`, `steel-highway-guardrail.glb`, `traditional-kerala-house.glb`.

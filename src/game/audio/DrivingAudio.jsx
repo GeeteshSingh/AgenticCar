@@ -42,9 +42,12 @@ export function DrivingAudio() {
         voices.push({oscillator, gain, pan})
       }
       hornGain = context.createGain(); hornGain.gain.value = 0; hornGain.connect(context.destination)
+      const hornFilter = context.createBiquadFilter()
+      hornFilter.type = 'lowpass'; hornFilter.frequency.value = 1450; hornFilter.Q.value = 2.5
+      hornFilter.connect(hornGain)
       for (const frequency of [350, 440]) {
         const oscillator = context.createOscillator(); oscillator.type = 'sawtooth'; oscillator.frequency.value = frequency
-        oscillator.connect(hornGain); oscillator.start(); horns.push(oscillator)
+        oscillator.connect(hornFilter); oscillator.start(); horns.push(oscillator)
       }
       timer = setInterval(() => {
         const {phase, speedKmh} = useGameStore.getState()

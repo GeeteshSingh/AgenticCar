@@ -7,6 +7,7 @@ import { NightLamps } from './NightLamps'
 import { RouteLandmarks } from './RouteLandmarks'
 import { roadFrame, terrainHeight, WORLD_PALETTES } from './roadProfile'
 const GhatsVegetation = lazy(() => import('./GhatsVegetation').then(module => ({ default: module.GhatsVegetation })))
+const GhatsLandmarks = lazy(() => import('./GhatsLandmarks').then(module => ({ default: module.GhatsLandmarks })))
 
 const LENGTH = 48
 const COUNT = 16
@@ -36,13 +37,13 @@ function makeStrip(offsets, steps = STEPS, textured = false) {
 
 // A small repeatable aggregate pattern keeps the road material local and avoids
 // an additional network request. Coordinates follow the road as it recycles.
-function makeAsphaltTexture() {
+function makeSurfaceTexture(seedStart, spread, baseShade) {
   const size = 128
   const pixels = new Uint8Array(size * size * 4)
-  let seed = 9173
+  let seed = seedStart
   for (let i = 0; i < size * size; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    const shade = 205 + (seed >>> 27)
+    const shade = Math.min(255, baseShade + ((seed >>> 24) % spread))
     pixels.set([shade, shade, shade, 255], i * 4)
   }
   const texture = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat)
@@ -53,6 +54,10 @@ function makeAsphaltTexture() {
   texture.generateMipmaps = true
   texture.needsUpdate = true
   return texture
+}
+
+function makeAsphaltTexture() {
+  return makeSurfaceTexture(9173, 32, 205)
 }
 
 function writeStrip(geometry, offsets, start, distance, environment, lift, terrain = false, frames) {
@@ -79,6 +84,35 @@ function writeStrip(geometry, offsets, start, distance, environment, lift, terra
   geometry.computeBoundingSphere()
 }
 
+function LaneStuds({ distanceRef, environment }) {
+  const ref = useRef()
+  const half = WORLD.roadWidth / 2 - 0.25
+  const rows = 30
+  const spacing = 12
+  useFrame(() => {
+    if (!ref.current) return
+    const distance = distanceRef.current || 0
+    const startSlot = Math.floor(distance / spacing) - 2
+    let idx = 0
+    for (let r = 0; r < rows; r++) {
+      const z = (startSlot + r) * spacing - distance
+      const frame = roadFrame(z, distance, 1, environment)
+      for (const offset of [-half, 0, half]) {
+        TEMP.position.set(frame.x + offset, frame.y + 0.045, z)
+        TEMP.rotation.set(0, frame.heading || 0, 0)
+        TEMP.scale.set(0.14, 0.04, 0.18)
+        TEMP.updateMatrix()
+        ref.current.setMatrixAt(idx++, TEMP.matrix)
+      }
+    }
+    ref.current.instanceMatrix.needsUpdate = true
+  })
+  return <instancedMesh ref={ref} args={[null, null, rows * 3]} frustumCulled={false}>
+    <boxGeometry args={[1, 1, 1]} />
+    <meshBasicMaterial color="#fde68a" toneMapped={false} />
+  </instancedMesh>
+}
+
 export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
   const travelled = useRef(0)
   const trees = useRef()
@@ -87,14 +121,16 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
   const environment = settings.environment || 'countryside'
   const palette = WORLD_PALETTES[environment] || WORLD_PALETTES.countryside
   const asphalt = useMemo(() => makeAsphaltTexture(), [])
+  const groundTex = useMemo(() => makeSurfaceTexture(4421, 36, 212), [])
+  const shoulderTex = useMemo(() => makeSurfaceTexture(7719, 44, 198), [])
   const materials = useMemo(() => ({
-    ground: new THREE.MeshStandardMaterial({ roughness: 1 }),
-    shoulder: new THREE.MeshStandardMaterial({ roughness: 1 }),
+    ground: new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 }),
+    shoulder: new THREE.MeshStandardMaterial({ map: shoulderTex, roughness: 1 }),
     road: new THREE.MeshStandardMaterial({ color: '#414a52', map: asphalt, roughness: 0.98 }),
     white: new THREE.MeshBasicMaterial({ color: '#e6e5ce' }),
     yellow: new THREE.MeshBasicMaterial({ color: '#efcc81' }),
     water: new THREE.MeshStandardMaterial({ color: '#559ba9', roughness: 0.35, metalness: 0.2 }),
-  }), [asphalt])
+  }), [asphalt, groundTex, shoulderTex])
   useEffect(() => {
     materials.ground.color.set(palette.ground)
     materials.shoulder.color.set(palette.shoulder)
@@ -121,14 +157,16 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
   }, [materials])
   useEffect(() => () => Object.values(materials).forEach((material) => material.dispose()), [materials])
   useEffect(() => () => asphalt.dispose(), [asphalt])
+  useEffect(() => () => groundTex.dispose(), [groundTex])
+  useEffect(() => () => shoulderTex.dispose(), [shoulderTex])
   const half = WORLD.roadWidth / 2
   const roadWidths = useMemo(() => [-half, half], [half])
   const shoulderWidths = useMemo(() => [-10, -half, half, 10], [half])
   const strips = useMemo(() => Array.from({ length: COUNT }, () => ({
-    ground: makeStrip(WIDTHS),
+    ground: makeStrip(WIDTHS, STEPS, true),
     water: makeStrip([26, 400]),
     road: makeStrip([-half, half], STEPS, true),
-    shoulder: makeStrip([-10, -half, half, 10]),
+    shoulder: makeStrip([-10, -half, half, 10], STEPS, true),
     lines: [-half + 0.25, -4, 0, 4, half - 0.25].map((x) => ({ x, offsets: [x - 0.065, x + 0.065], geometry: makeStrip([x - 0.065, x + 0.065]) })),
   })), [half])
   useEffect(() => () => {
@@ -197,7 +235,8 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
       }
       const rockOffset = side * (48 + hash(cell * 19, 220))
       TEMP.position.set(frame.x + rockOffset, frame.y + terrainHeight(rockOffset, globalZ, environment) - 3, z)
-      TEMP.scale.set(7 + hash(cell, 8), environment === 'forest' ? 12 + hash(cell, 24) : (environment === 'desert' || environment === 'thar_test') ? 1 + hash(cell, 3) : 4 + hash(cell, 5), 8 + hash(cell, 5))
+      if (environment === 'forest') TEMP.scale.set(0, 0, 0)
+      else TEMP.scale.set(7 + hash(cell, 8), (environment === 'desert' || environment === 'thar_test') ? 1 + hash(cell, 3) : 4 + hash(cell, 5), 8 + hash(cell, 5))
       TEMP.updateMatrix(); rocks.current.setMatrixAt(i, TEMP.matrix)
     }
     trees.current.instanceMatrix.needsUpdate = true
@@ -210,7 +249,11 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
       <RouteLandmarks distanceRef={distanceRef || travelled} environment={environment} />
       <NightLamps distanceRef={distanceRef || travelled} environment={environment} time={settings.time} cycle={settings.cycle} />
       <Billboards distanceRef={distanceRef || travelled} environment={environment} />
-      {environment === 'forest' && <Suspense fallback={null}><GhatsVegetation distanceRef={distanceRef || travelled} quality={settings.quality} /></Suspense>}
+      <LaneStuds distanceRef={distanceRef || travelled} environment={environment} />
+      {environment === 'forest' && <>
+        <Suspense fallback={null}><GhatsVegetation distanceRef={distanceRef || travelled} quality={settings.quality} /></Suspense>
+        <Suspense fallback={null}><GhatsLandmarks distanceRef={distanceRef || travelled} /></Suspense>
+      </>}
       {strips.map((strip, i) => <group key={i}>
         {environment === 'coast' && <mesh geometry={strip.water} material={materials.water} />}
         <mesh geometry={strip.ground} material={materials.ground} receiveShadow />
@@ -225,7 +268,7 @@ export function EndlessHighway({ scrollRef, distanceRef, settings = {} }) {
         <cylinderGeometry args={[1, 1.4, 2, 5]} /><meshStandardMaterial color="#635244" roughness={1} />
       </instancedMesh>
       <instancedMesh ref={rocks} args={[null, null, 240]} frustumCulled={false}>
-        <icosahedronGeometry args={[1, 0]} /><meshStandardMaterial color={palette.hills} roughness={1} />
+        <icosahedronGeometry args={[1, 1]} /><meshStandardMaterial color={palette.hills} roughness={1} />
       </instancedMesh>
 
     </group>

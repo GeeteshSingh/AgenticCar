@@ -10,9 +10,10 @@ export function NightLamps({ distanceRef, environment, time, cycle }) {
     if (!group.current) return
     const distance = distanceRef.current || 0
     group.current.children.forEach((lamp, index) => {
-      const absolute = (Math.floor(distance / 45) + index - 1) * 45
+      const slot = Math.floor(distance / 45) + index - 1
+      const absolute = slot * 45
       lamp.visible = !nearBillboard(absolute)
-      const z = absolute - distance, offset = index % 2 ? -10 : 10
+      const z = absolute - distance, offset = slot % 2 ? -10 : 10
       const road = roadFrame(z, distance, 1, environment)
       lamp.position.set(road.x + offset, road.y + terrainHeight(offset, absolute, environment), z)
       lamp.rotation.y = road.heading + (offset < 0 ? Math.PI : 0)
