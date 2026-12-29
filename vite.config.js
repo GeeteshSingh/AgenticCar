@@ -5,6 +5,7 @@ import { brand } from './src/config/brand.js'
 
 // https://vite.dev/config/
 export default defineConfig({
+  cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
   plugins: [react(), {
     name: 'brand-metadata',
     transformIndexHtml(html) {

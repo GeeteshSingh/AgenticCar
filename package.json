@@ -12,6 +12,7 @@
     "check:dist": "node scripts/check-dist.mjs",
     "test:all": "npm test && npm run lint && npm run build && npm run check:dist",
     "test:e2e": "playwright test --project=chromium-1366 --project=chromium-1920 --project=pixel-5",
+    "test:e2e:frontend": "playwright test --config playwright.frontend.config.js",
     "test:e2e:all": "playwright test",
     "check:live": "node scripts/check-live.mjs"
   },
