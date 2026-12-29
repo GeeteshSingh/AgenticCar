@@ -3,7 +3,8 @@ import { useGameStore } from '@/stores/useGameStore'
 import { Component, lazy, Suspense, useEffect, useMemo, useRef } from 'react'
 const DesertSUV = lazy(() => import('./DesertSUV').then(module => ({ default: module.DesertSUV })))
 import { useFrame } from '@react-three/fiber'
-import { RoundedBox, useGLTF } from '@react-three/drei'
+import { RoundedBox } from '@react-three/drei'
+const PlayerGLB = lazy(() => import('./PlayerGLB'))
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { playerVehicle } from '@/game/config/playerVehicles'
 
@@ -19,28 +20,6 @@ const PLAYER_GLBS = {
   9: ['assets/vehicles/supercar.glb', 1.22],
 }
 
-function PlayerGLB({ url, targetHeight }) {
-  const gltf = useGLTF(url)
-  const obj = useMemo(() => {
-    const root = gltf.scene.clone(true)
-    const box = new THREE.Box3().setFromObject(root)
-    const size = new THREE.Vector3()
-    const center = new THREE.Vector3()
-    box.getSize(size)
-    box.getCenter(center)
-    const s = size.y > 0.01 ? targetHeight / size.y : 1
-    root.scale.setScalar(s)
-    root.position.set(-center.x * s, -box.min.y * s, -center.z * s)
-    root.traverse((child) => {
-      if (child.isMesh) {
-        child.castShadow = true
-        child.receiveShadow = true
-      }
-    })
-    return root
-  }, [gltf, targetHeight])
-  return <primitive object={obj} />
-}
 
 function Box({position, size, color, metalness=.25, ...props}) {
   return <RoundedBox args={size} radius={.06} smoothness={2} position={position} castShadow {...props}><meshStandardMaterial color={color} metalness={metalness} roughness={.35}/></RoundedBox>

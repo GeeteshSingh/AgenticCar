@@ -4,7 +4,7 @@ import { useSettingsStore } from '@/stores/useSettingsStore'
 import { lazy, Suspense, useEffect, useState } from 'react'
 const FreeRoamWorld = lazy(() => import('@/game/world/FreeRoamWorld').then(module => ({ default: module.FreeRoamWorld })))
 import { GraphicsStats } from '@/game/GraphicsStats'
-import { GameWorld } from '@/game/world/GameWorld'
+const GameWorld = lazy(() => import('@/game/world/GameWorld').then(module => ({ default: module.GameWorld })))
 import { QualitySuggestion } from '@/game/QualitySuggestion'
 import { AdaptiveDpr } from '@/game/AdaptiveDpr'
 
@@ -33,7 +33,7 @@ export function GameCanvas() {
     >
       <color attach="background" args={['#7db8f0']} />
       <fog attach="fog" args={['#bcd4ec', 220, 640]} />
-      {environment === 'thar_test' ? <Suspense fallback={null}><LoadedFreeRoam onLoaded={() => setLoadingFreeRoam(false)} /></Suspense> : <GameWorld />}
+      {environment === 'thar_test' ? <Suspense fallback={null}><LoadedFreeRoam onLoaded={() => setLoadingFreeRoam(false)} /></Suspense> : <Suspense fallback={null}><GameWorld /></Suspense>}
       {showStats && <GraphicsStats />}
       <QualitySuggestion />
       <AdaptiveDpr key={quality} />

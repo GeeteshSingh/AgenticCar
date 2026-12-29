@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react'
+import { lazy, Suspense, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { EndlessHighway } from '@/game/world/EndlessHighway'
 import { PlayerCar } from '@/game/player/PlayerCar'
@@ -13,7 +13,7 @@ import { createCollisionEffects } from '@/game/effects/useCollisionEffects'
 import { emitImpact } from '@/game/audio/impact'
 import { setCollisionFlash } from '@/game/effects/collisionSignal'
 import { ImpactParticles } from '@/game/effects/ImpactParticles'
-import { PostEffects } from '@/game/effects/PostEffects'
+const PostEffects = lazy(() => import('@/game/effects/PostEffects'))
 import { createScoringManager } from '@/game/scoring/ScoringManager'
 import { createOvertakeDetector } from '@/game/scoring/overtakeDetector'
 import { createNearMissDetector } from '@/game/scoring/nearMissDetector'
@@ -318,7 +318,7 @@ export function GameWorld() {
       {/* Player car + camera both read the same controller state ref */}
       <PlayerCar stateRef={stateRef} />
       <ImpactParticles playerStateRef={stateRef} />
-      <PostEffects />
+      <Suspense fallback={null}><PostEffects /></Suspense>
       <CameraManager targetRef={stateRef} cameraMode={cameraMode} effectsRef={effectsRef} />
 
       {/* HUD overlay is DOM, rendered by AppShell/GameRouter separately */}
