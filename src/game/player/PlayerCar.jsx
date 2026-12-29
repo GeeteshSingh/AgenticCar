@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { useGameStore } from '@/stores/useGameStore'
-import { Component, lazy, Suspense, useRef } from 'react'
+import { Component, lazy, Suspense, useEffect, useMemo, useRef } from 'react'
 const DesertSUV = lazy(() => import('./DesertSUV').then(module => ({ default: module.DesertSUV })))
 import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
@@ -20,6 +20,25 @@ function Wheel({position,radius=.38,thin=false}) {
   useFrame((_,dt)=>{if(ref.current && useGameStore.getState().phase === 'playing')ref.current.rotation.x+=Math.min(dt,.05)*useGameStore.getState().speedKmh/3.6/radius})
   return <group position={position} ref={ref}><mesh rotation={[0,Math.PI/2,0]} castShadow><torusGeometry args={[radius,thin?.035:.105,8,24]}/><meshStandardMaterial color="#161b20" roughness={.85}/></mesh><mesh rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[radius*.7,radius*.7,thin?.025:.17,12]}/><meshStandardMaterial color="#9ba8af" metalness={.8} roughness={.23} wireframe={thin}/></mesh></group>
 }
+function SUVContactShadow() {
+  const texture = useMemo(() => {
+    const size = 64, pixels = new Uint8Array(size * size * 4)
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const distance = Math.hypot((x + .5) / size * 2 - 1, (y + .5) / size * 2 - 1)
+      const index = (y * size + x) * 4
+      pixels[index + 3] = Math.round(255 * Math.pow(Math.max(0, 1 - distance), 1.6))
+    }
+    const result = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat)
+    result.magFilter = result.minFilter = THREE.LinearFilter
+    result.needsUpdate = true
+    return result
+  }, [])
+  useEffect(() => () => texture.dispose(), [texture])
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .025, 0]} renderOrder={1}>
+    <planeGeometry args={[3.4, 5.4]} />
+    <meshBasicMaterial map={texture} transparent opacity={0.55} depthWrite={false} toneMapped={false} />
+  </mesh>
+}
 class VehicleFallback extends Component {
   constructor(props) { super(props); this.state = { failed: false } }
   static getDerivedStateFromError() { return { failed: true } }
@@ -34,6 +53,7 @@ export function PlayerCar({stateRef}) {
   const two=v.type==='cycle'||v.type==='bike'
   const fallback = <ProceduralVehicle v={v} w={w} l={l} h={h} two={two} />
   return <group ref={ref} key={index}>
+    {index === 0 && <SUVContactShadow />}
     {index === 0 ? <VehicleFallback fallback={fallback}><Suspense fallback={fallback}><DesertSUV stateRef={stateRef} /></Suspense></VehicleFallback> : fallback}
   </group>
 }

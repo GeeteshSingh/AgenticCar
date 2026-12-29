@@ -14,13 +14,15 @@ const TIME_PRESETS = {
 // Atmosphere is shared by the menu and game and owns its scene background,
 // fog and lights. Settings changes blend instead of replacing the whole scene.
 export function Atmosphere({ settings = {} }) {
-  const { scene } = useThree()
+  const { scene, gl } = useThree()
   const ambient = useRef()
   const sun = useRef()
   const disc = useRef()
   const cycle = useRef(Math.max(0, ['day', 'sunset', 'night', 'sunrise'].indexOf(settings.time)))
   const colors = useMemo(() => ({ sky: new THREE.Color(), fog: new THREE.Color(), sun: new THREE.Color(), targetSky: new THREE.Color(), targetFog: new THREE.Color(), targetSun: new THREE.Color(), other: new THREE.Color() }), [])
   const fog = useMemo(() => new THREE.Fog(TIME_PRESETS.day.fog, 160, 600), [])
+  const baseExposure = useRef(gl.toneMappingExposure)
+  useEffect(() => () => { gl.toneMappingExposure = baseExposure.current }, [gl])
   useEffect(() => {
     const previousBackground = scene.background
     const previousFog = scene.fog
@@ -37,6 +39,8 @@ export function Atmosphere({ settings = {} }) {
     const a = settings.cycle ? TIME_PRESETS[names[Math.floor(cycle.current)]] : TIME_PRESETS[settings.time] || TIME_PRESETS.day
     const b = settings.cycle ? TIME_PRESETS[names[(Math.floor(cycle.current) + 1) % 4]] : a
     const t = settings.cycle ? cycle.current % 1 : 0
+    const ghatsDay = settings.environment === 'forest' ? ((a === TIME_PRESETS.day ? 1 - t : 0) + (b === TIME_PRESETS.day ? t : 0)) : 0
+    gl.toneMappingExposure += (baseExposure.current * (1 - 0.05 * ghatsDay) - gl.toneMappingExposure) * blend
     colors.targetSky.set(a.sky).lerp(colors.other.set(b.sky), t)
     colors.targetFog.set(a.fog).lerp(colors.other.set(b.fog), t)
     colors.targetSun.set(a.sun).lerp(colors.other.set(b.sun), t)
@@ -45,10 +49,11 @@ export function Atmosphere({ settings = {} }) {
     const haze = settings.environment === 'forest' ? 0.72 : settings.environment === 'desert' ? 0.85 : 1
     fog.near += ((settings.weather === 'fog' ? 30 : settings.weather === 'rain' ? 60 : 160 * haze) - fog.near) * blend
     fog.far += ((settings.weather === 'fog' ? 220 : settings.weather === 'rain' ? 350 : 600 * haze) - fog.far) * blend
-    if (ambient.current) ambient.current.intensity += ((a.ambient + (b.ambient - a.ambient) * t) - ambient.current.intensity) * blend
+    if (ambient.current) ambient.current.intensity += ((a.ambient + (b.ambient - a.ambient) * t) * (1 - .15 * ghatsDay) - ambient.current.intensity) * blend
     if (sun.current) {
       sun.current.color.lerp(colors.targetSun, blend)
-      sun.current.intensity += ((a.intensity + (b.intensity - a.intensity) * t) * (settings.weather === 'rain' ? 0.55 : 1) - sun.current.intensity) * blend
+      sun.current.intensity += ((a.intensity + (b.intensity - a.intensity) * t) * (1 + .12 * ghatsDay) * (settings.weather === 'rain' ? 0.55 : 1) - sun.current.intensity) * blend
+      sun.current.position.set(70 - 125 * ghatsDay, 100 - 56 * ghatsDay, 80 + 55 * ghatsDay)
     }
     if (disc.current) {
       disc.current.material.color.lerp(colors.targetSun, blend)
